@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leckagesensor Modellboot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, technisch, wie ein sauberes Bauplan-Blatt aus der Werft
+   IDEA: Konstruktionsblatt mit Schaltbild und Rumpfschnitt, Wasser als Schalter
+   PICTURE: großes Schaltbild, darunter Rumpfquerschnitt; Knopf trocken/nass flutet beides
+   COLOUR and TYPE: weiß, Tinte, Seewasser-Petrol, Kupfer für Leiterbahnen, Signalrot nur für Alarm; Barlow Semi Condensed + Inter
+   LAYOUT: Titel, Schaltbild breit mit Erklärung daneben, Einbau, Pins je Modul, Teileliste, Ablauf */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1519);--ink:light-dark(#10202a,#e4eef1);--mut:light-dark(#4f6470,#9db2bb);--line:light-dark(#d6e1e6,#24363e);--sea:light-dark(#0a7f8c,#3cc2cf);--water:light-dark(#9fd8e0,#1f5f69);--cu:light-dark(#b8692a,#e09a5a);--red:#e0402a;--paper:light-dark(#f3f8f9,#111e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:30px;margin-top:.2em}h3{font-size:21px}
+p{max-width:68ch;margin:.4em 0 .9em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sea);color:#fff;padding-bottom:28px}
+.top p{color:#e6f6f8;font-size:17px}
+.by{font-size:14px;color:#cdeef2}
+nav.scroll{display:flex;gap:6px 20px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+nav a{color:var(--sea);text-decoration:none;white-space:nowrap;font-weight:600}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+.sheet{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.sheet{grid-template-columns:minmax(0,1fr)}}
+.plate{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px}
+.plate svg{width:100%;height:auto;display:block}
+svg text{font-family:Inter,sans-serif;fill:var(--ink)}
+.w{stroke:var(--ink);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cu{stroke:var(--cu)}.dot{fill:var(--ink)}
+.lbl{font-size:14px}.sm{font-size:12.5px;fill:var(--mut)}.big{font-size:16px;font-weight:600}
+.water{fill:var(--water);transition:opacity .5s,transform .8s}
+.dry .water{opacity:0}.dry .wline{transform:translateY(60px)}
+.lvl{font-weight:700}.wet .lvl{fill:var(--red)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--sea);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:#fff}
+button:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.state{font-size:15px;color:var(--mut)}
+.state b{color:var(--ink)}.wet-txt b{color:var(--red)}
+ol.steps{padding-left:1.3em;margin:.3em 0}ol.steps li{margin:.35em 0}
+.note{border-left:3px solid var(--cu);padding:6px 0 6px 14px;color:var(--mut);margin:14px 0}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.n{text-align:right;white-space:nowrap}
+.pin{font-weight:700;color:var(--sea);white-space:nowrap}
+.no{color:var(--red);font-weight:600}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13.5px;line-height:1.45;overflow-x:auto;margin:0}
+.copy{min-height:36px;font-size:14px;margin-bottom:8px}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){.water{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body class="dry">
+
+<header class="band top"><div class="wrap">
+<h1>Leckagesensor für das Modellboot: zwei Kontakte, zwei GPIOs, drei Bauteile</h1>
+<p>Zwei blanke Fühler an der tiefsten Stelle im Rumpf. Wasser verbindet sie und zieht einen Eingang des ESP32 auf LOW. Gemessen wird nur kurz einmal pro Sekunde, damit die Kontakte kaum korrodieren.</p>
+<div class="by">Entwurf von PiperPilot · Stand 6.12.2026 · noch nicht in der Firmware, nicht aufgebaut</div>
+</div></header>
+
+<nav class="scroll" aria-label="Abschnitte">
+<a href="#schaltbild">Schaltbild</a><a href="#einbau">Einbau im Rumpf</a><a href="#fuehler">Fühler bauen</a><a href="#pins">Freie GPIOs je Modul</a><a href="#teile">Teileliste</a><a href="#ablauf">Messablauf</a>
+</nav>
+
+<section class="band" id="schaltbild"><div class="wrap sheet">
+<div>
+<div class="plate">
+<svg viewBox="0 0 660 360" role="img" aria-label="Schaltbild Leckagesensor">
+ <!-- ESP32 -->
+ <rect x="20" y="40" width="160" height="290" rx="8" class="w"/>
+ <text x="34" y="258" class="big">ESP32 Modul</text>
+ <text x="34" y="276" class="sm">S3 / C3</text>
+ <text x="170" y="104" text-anchor="end" class="lbl">GPIO Takt</text>
+ <text x="170" y="120" text-anchor="end" class="sm">Ausgang</text>
+ <text x="170" y="194" text-anchor="end" class="lbl">GPIO Mess</text>
+ <text x="170" y="210" text-anchor="end" class="sm">Eingang</text>
+ <text x="170" y="314" text-anchor="end" class="lbl">GND</text>
+ <!-- Takt -> R1 -->
+ <path class="w" d="M180 100 H320 V118"/>
+ <rect x="309" y="118" width="22" height="50" class="w"/>
+ <text x="342" y="140" class="lbl">R1</text><text x="342" y="157" class="sm">100 kΩ</text>
+ <path class="w" d="M320 168 V190"/>
+ <!-- Mess -> R2 -> Knoten -->
+ <path class="w" d="M180 190 H212"/>
+ <rect x="212" y="180" width="46" height="20" class="w"/>
+ <text x="235" y="172" text-anchor="middle" class="lbl">R2 1 kΩ</text>
+ <text x="235" y="220" text-anchor="middle" class="sm">Schutz, optional</text>
+ <path class="w" d="M258 190 H500"/>
+ <circle cx="320" cy="190" r="4.5" class="dot"/>
+ <!-- C1 -->
+ <path class="w" d="M320 190 V246 M302 246 H338 M302 256 H338 M320 256 V310"/>
+ <text x="348" y="248" class="lbl">C1</text><text x="348" y="265" class="sm">100 nF</text>
+ <circle cx="320" cy="310" r="4.5" class="dot"/>
+ <!-- GND Schiene -->
+ <path class="w" d="M180 310 H560 V292"/>
+ <path class="w" d="M90 330 V344 M76 344 H104 M82 350 H98"/>
+ <!-- Bilge -->
+ <rect x="456" y="214" width="146" height="84" rx="8" fill="none" stroke="var(--sea)" stroke-width="1.6" stroke-dasharray="6 5"/>
+ <text x="602" y="208" text-anchor="end" class="sm">Bilge</text>
+ <rect class="water" x="468" y="248" width="122" height="44" rx="10"/>
+ <path class="w cu" d="M500 190 V232"/>
+ <rect x="492" y="232" width="16" height="58" rx="3" fill="var(--cu)"/>
+ <rect x="552" y="232" width="16" height="58" rx="3" fill="var(--cu)"/>
+ <text x="500" y="350" text-anchor="middle" class="lbl">Fühler A</text>
+ <text x="576" y="350" text-anchor="middle" class="lbl">Fühler B</text>
+ <path d="M500 296 V336 M560 316 V336" stroke="var(--mut)" stroke-width="1" stroke-dasharray="2 3"/>
+ <!-- Pegel -->
+ <text x="420" y="178" text-anchor="middle" class="lbl lvl" id="lvl">HIGH = trocken</text>
+ <text x="420" y="64" text-anchor="middle" class="sm">Takt: alle 1 s für 50 ms HIGH,</text>
+ <text x="420" y="80" text-anchor="middle" class="sm">sonst LOW (Fühler spannungslos)</text>
+</svg>
+</div>
+<div class="ctrl" role="group" aria-label="Zustand simulieren">
+ <button id="bDry" aria-pressed="true">Trocken</button>
+ <button id="bWet" aria-pressed="false">Wasser im Rumpf</button>
+ <span class="state" id="st">Mess-GPIO liest <b>HIGH</b>, kein Alarm.</span>
+</div>
+</div>
+<div>
+<h2>So arbeitet die Schaltung</h2>
+<ol class="steps">
+<li><b>Takt-GPIO</b> geht einmal pro Sekunde für ca. 50 ms auf HIGH und speist über R1 (100 kΩ) den Messknoten.</li>
+<li><b>Trocken:</b> Kein Strom fließt über die Fühler, der Mess-GPIO liest HIGH.</li>
+<li><b>Nass:</b> Wasser verbindet Fühler A mit GND und zieht den Knoten unter ca. 0,8 V. Der Mess-GPIO liest LOW.</li>
+<li><b>C1</b> (100 nF) glättet Störungen von Motor und Servos. Mit R1 ergibt das 10 ms Zeitkonstante, deshalb erst nach 50 ms lesen.</li>
+<li>Danach geht der Takt-GPIO wieder auf <b>LOW</b>. Beide Fühler liegen dann auf 0 V, es findet keine Elektrolyse statt.</li>
+<li><b>Alarm</b> erst, wenn 3 Messungen hintereinander nass sind. Spritzer und Schwappen lösen so nichts aus.</li>
+</ol>
+<p class="note">Fühler B kommt direkt an GND des Moduls, nicht an den Akku-Minus des Fahrstroms. So läuft kein Motorstrom über das Sensorkabel.</p>
+<p class="note">R2 (1 kΩ) schützt den Eingang, falls am langen Kabel eine Störspitze ankommt. Er ändert an der Messung nichts und darf entfallen.</p>
+</div>
+</div></section>
+
+<section class="band" id="einbau" style="background:var(--paper)"><div class="wrap two">
+<div class="plate" style="background:var(--bg)">
+<svg viewBox="0 0 700 380" role="img" aria-label="Einbauskizze Rumpfquerschnitt">
+ <defs><clipPath id="hull"><path d="M70 60 L110 250 Q300 360 490 250 L530 60 Z"/></clipPath></defs>
+ <!-- Wasser außen -->
+ <path d="M0 200 H700 V380 H0 Z" fill="var(--water)" opacity=".35"/>
+ <path d="M0 200 Q40 192 80 200 T160 200 T240 200 T320 200 T400 200 T480 200 T560 200 T640 200 T720 200" class="w" stroke="var(--sea)" stroke-width="1.6"/>
+ <text x="16" y="226" class="sm">Wasserlinie</text>
+ <g transform="translate(80,0)">
+ <!-- Rumpf -->
+ <path d="M70 60 L110 250 Q300 360 490 250 L530 60" fill="var(--bg)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M70 60 H530" class="w" stroke-dasharray="8 6"/>
+ <text x="300" y="50" text-anchor="middle" class="sm">Deck / Deckel</text>
+ <!-- Leckwasser innen -->
+ <g clip-path="url(#hull)"><rect class="water wline" x="60" y="268" width="480" height="120"/></g>
+ <!-- Spant / Brett für Elektronik -->
+ <path d="M140 140 H460" stroke="var(--mut)" stroke-width="6"/>
+ <rect x="320" y="104" width="110" height="34" rx="4" fill="var(--sea)"/>
+ <text x="375" y="126" text-anchor="middle" class="lbl" style="fill:#fff;font-weight:600">Modul</text>
+ <!-- Kabel mit Tropfschlaufe -->
+ <path d="M340 138 C 330 170, 250 150, 262 185 C 270 205, 300 200, 300 218 V300" class="w cu" stroke-width="3"/>
+ <!-- Fühler -->
+ <rect x="276" y="300" width="48" height="8" rx="2" fill="var(--cu)"/>
+ <path d="M276 312 H324" stroke="var(--mut)" stroke-width="3"/>
+ <!-- Beschriftungen -->
+ <path d="M440 121 H530" stroke="var(--mut)" stroke-width="1"/>
+ <path d="M258 186 H100" stroke="var(--mut)" stroke-width="1"/>
+ <path d="M324 304 L420 330" stroke="var(--mut)" stroke-width="1"/>
+ <text x="424" y="326" class="lbl">Fühler am</text><text x="424" y="342" class="lbl">tiefsten Punkt,</text><text x="424" y="358" class="sm">2–3 mm über Boden</text>
+ </g>
+ <text x="614" y="118" class="lbl">hoch und</text><text x="614" y="134" class="lbl">trocken</text>
+ <text x="10" y="150" class="lbl">Tropfschlaufe:</text><text x="10" y="166" class="sm">Wasser tropft unten</text><text x="10" y="181" class="sm">ab, nicht zum Modul</text>
+</svg>
+</div>
+<div>
+<h2>Einbau im Rumpf</h2>
+<ol class="steps">
+<li><b>Tiefste Stelle suchen:</b> Boot auf ebener Fläche in Fahrtlage stellen und etwas Wasser hineingießen. Wo es sich sammelt, kommt der Fühler hin. Meist ist das mittig über dem Kiel, bei Gleitern eher am Heck.</li>
+<li><b>Fühler flach aufkleben,</b> Kontakte nach unten zum Boden, mit 2–3 mm Abstand. Abstandshalter aus zwei Tropfen Heißkleber oder ein Stück ABS. So meldet schon ein dünner Wasserfilm.</li>
+<li><b>Kabel</b> (zweiadrig, z. B. Servokabel ohne Mittelader) an der Bordwand hochführen und mit einer Tropfschlaufe zum Modul legen.</li>
+<li><b>Lötstellen</b> am Fühler mit Schrumpfschlauch oder Klarlack schützen. Nur die Kontaktflächen bleiben blank.</li>
+<li><b>Testen:</b> Einen Teelöffel Wasser aus dem Fahrgewässer an den Fühler geben. Nach etwa 3 Sekunden muss der Alarm kommen.</li>
+</ol>
+<p class="note">Bei langen Rümpfen mit Schotten lohnt ein zweiter Fühler pro Abteil. Mehrere Fühler können parallel an denselben Eingang.</p>
+</div>
+</div></section>
+
+<section class="band" id="fuehler"><div class="wrap two">
+<div>
+<h2>Den Fühler bauen</h2>
+<p>Je länger die Kante zwischen den beiden Kontakten, desto besser erkennt der Sensor auch sauberes Süßwasser. Eine Kammform aus Lochraster ist deshalb besser als zwei einzelne Schrauben.</p>
+<table class="stack">
+<thead><tr><th>Ausführung</th><th>Vorteil</th><th>Nachteil</th></tr></thead>
+<tbody>
+<tr><td>Kamm aus Streifenraster, verzinnt</td><td>lange Kante, flach, billig</td><td>Zinn läuft mit der Zeit an</td></tr>
+<tr><td>Zwei Edelstahlschrauben M3 durch ABS-Plättchen</td><td>sehr robust, korrodiert kaum</td><td>kurze Kante, braucht leitfähigeres Wasser</td></tr>
+<tr><td>Zwei verzinnte Drähte parallel</td><td>passt in enge Rümpfe</td><td>schwer sauber zu fixieren</td></tr>
+<tr><td>Fertige Regensensor-Platine (YL-83)</td><td>fertig, Kammform</td><td>groß, Kupfer korrodiert schnell. Nur die Fühlerplatte nutzen, nicht die LM393-Platine</td></tr>
+</tbody></table>
+</div>
+<div class="plate">
+<svg viewBox="0 0 420 260" role="img" aria-label="Kammfühler auf Streifenraster">
+ <rect x="30" y="40" width="300" height="170" rx="6" fill="light-dark(#e9dcc0,#4a4130)" stroke="var(--mut)"/>
+ <g fill="var(--cu)">
+  <rect x="50" y="56" width="16" height="140" rx="3"/>
+  <rect x="100" y="56" width="16" height="140" rx="3"/>
+  <rect x="150" y="56" width="16" height="140" rx="3"/>
+  <rect x="200" y="56" width="16" height="140" rx="3"/>
+  <rect x="250" y="56" width="16" height="140" rx="3"/>
+  <rect x="300" y="56" width="16" height="140" rx="3"/>
+ </g>
+ <path d="M58 56 V30 H258 V56 M158 30 V56" class="w" stroke="var(--sea)" stroke-width="3"/>
+ <path d="M108 196 V226 H308 V196 M208 226 V196" class="w" stroke-width="3"/>
+ <text x="262" y="24" class="lbl" style="fill:var(--sea);font-weight:600">A → Mess-GPIO</text>
+ <text x="312" y="246" class="lbl" text-anchor="end" style="font-weight:600">B → GND</text>
+ <text x="340" y="130" class="sm">Abstand</text><text x="340" y="146" class="sm">2,54 mm</text>
+</svg>
+<p class="state" style="margin:8px 6px 4px">Bahnen abwechselnd an A und B, Brücken oben und unten mit Draht. Die Rückseite mit Klarlack oder Heißkleber versiegeln.</p>
+</div>
+</div></section>
+
+<section class="band" id="pins" style="background:var(--paper)"><div class="wrap">
+<h2>Freie GPIOs an deinen Modulen</h2>
+<p>Geprüft gegen die Pin-Dateien in den Repos (main, 6.12.2026). Vorschlag: der erste Pin misst, der zweite taktet.</p>
+<table class="stack">
+<thead><tr><th>Modul</th><th>Board</th><th>Mess-GPIO</th><th>Takt-GPIO</th><th>Hinweis</th></tr></thead>
+<tbody id="pinrows"></tbody></table>
+<p class="note"><b>Ein-Pin-Variante</b> für das Schaltmodul S3: R1 und Takt-GPIO entfallen. Der Mess-GPIO schaltet zum Messen seinen internen Pull-up (ca. 45 kΩ) ein, liest nach 50 ms und geht danach wieder auf Ausgang LOW. Etwas unempfindlicher, aber ohne zweiten Pin.</p>
+</div></section>
+
+<section class="band" id="teile"><div class="wrap two">
+<div>
+<h2>Teileliste für einen Sensor</h2>
+<table class="stack">
+<thead><tr><th>Teil</th><th>Wert / Typ</th><th>Anzahl</th><th>ca. Preis</th></tr></thead>
+<tbody id="parts"></tbody>
+</table>
+<p class="state">Preise grob geschätzt, Stand Ende 2026.</p>
+</div>
+<div>
+<h3>Wann R1 ändern?</h3>
+<p>Der Eingang erkennt LOW, wenn das Wasser zwischen den Fühlern weniger als etwa ein Drittel von R1 hat. Bei 100 kΩ also unter rund 33 kΩ.</p>
+<p>Miss vorher mit dem Multimeter den Widerstand zwischen A und B in einem Glas mit deinem Fahrwasser. Salzwasser liegt meist bei wenigen kΩ. Sehr sauberer Teich oder Regenwasser kann darüber liegen. Dann R1 auf 220 bis 470 kΩ erhöhen.</p>
+<p>Wer es genauer will, nimmt einen Mess-GPIO mit ADC und wertet die Spannung aus. Alle vorgeschlagenen S3-Pins können das.</p>
+</div>
+</div></section>
+
+<section class="band" id="ablauf" style="background:var(--paper)"><div class="wrap two">
+<div>
+<h2>Messablauf als Beispiel</h2>
+<p>Nur zum Verständnis und für einen Test mit einem eigenen Sketch. In die Modul-Firmware kommt der Sensor erst, wenn du dich dafür entscheidest. Dann ginge der Alarm als Telemetrie an den Sender, mit Ansage oder Vibration, und das Soundmodul könnte einen Warnton spielen.</p>
+</div>
+<div>
+<button class="copy" id="cp">Code kopieren</button>
+<pre id="code">// Beispiel Sound Mini S3: Mess-GPIO 9, Takt-GPIO 10
+const int PIN_MESS = 9, PIN_TAKT = 10;
+uint8_t nassZaehler = 0;
+bool leckAlarm = false;
+
+void setup() {
+  pinMode(PIN_MESS, INPUT);
+  pinMode(PIN_TAKT, OUTPUT);
+  digitalWrite(PIN_TAKT, LOW);      // Fühler spannungslos
+}
+
+void loop() {
+  static uint32_t t = 0;
+  if (millis() - t &lt; 1000) return;  // einmal pro Sekunde
+  t = millis();
+  digitalWrite(PIN_TAKT, HIGH);     // Messknoten speisen
+  delay(50);                        // C1 laden lassen (5 x 10 ms)
+  bool nass = digitalRead(PIN_MESS) == LOW;
+  digitalWrite(PIN_TAKT, LOW);      // sofort wieder aus
+  nassZaehler = nass ? min(nassZaehler + 1, 10) : 0;
+  leckAlarm = nassZaehler &gt;= 3;     // 3 s nass = Alarm
+}</pre>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">Leckagesensor · Entwurf von PiperPilot · Schaltung nicht aufgebaut und nicht getestet.</div></footer>
+
+<script>
+{
+const pins=[
+ ["Sound Mini S3","ESP32-S3-Zero","GPIO 9","GPIO 10","GPIO 9–13 sind frei, beide am Header, beide ADC-fähig."],
+ ["Sound Mini C3","ESP32-C3 Pro Mini","GPIO 10","GPIO 7","Frei sind nur 0, 7, 10. GPIO 10 hat keinen ADC; GPIO 0 ginge als ADC-Eingang."],
+ ["Multiswitch-Sound S3","ESP32-S3-DevKitC-1","GPIO 8","GPIO 9","Auf der Platine nicht beschaltet (No-Connect). Draht oben an der Stiftleiste des DevKits anlöten."],
+ ["Multiswitch S3","ESP32-S3-Zero","GPIO 3","nur Ein-Pin-Variante","Am Header ist nur GPIO 3 frei. Alternativ GPIO 1/2, wenn Port C nicht genutzt wird."],
+ ["Multiswitch C3","ESP32-C3 SuperMini","kein Pin frei","","Alle Pins belegt (8 Ausgänge, 2 UARTs, BOOT). Nur möglich, wenn Port B wegfällt (GPIO 8/10)."]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById('pinrows').innerHTML=pins.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="${r[2].startsWith('kein')?'no':'pin'}">${esc(r[2])}</td><td class="pin">${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join('');
+const parts=[
+ ["R1 Pull-up","100 kΩ, 1/4 W (bei Süßwasser bis 470 kΩ)","1","0,05 €"],
+ ["R2 Schutz (optional)","1 kΩ, 1/4 W","1","0,05 €"],
+ ["C1 Entstörung","100 nF Keramik","1","0,05 €"],
+ ["Fühler","Streifenraster ca. 20 × 30 mm oder 2 × Edelstahlschraube M3","1","0,50 €"],
+ ["Kabel","2-adrig, z. B. Servokabel, Länge nach Rumpf","1","0,50 €"],
+ ["Stecker am Modul","JST-PH oder Dupont 2-polig","1","0,20 €"],
+ ["Schutz","Schrumpfschlauch, Klarlack oder Heißkleber","","vorhanden"]
+];
+document.getElementById('parts').innerHTML=parts.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`).join('');
+const b=document.body,lvl=document.getElementById('lvl'),st=document.getElementById('st'),bd=document.getElementById('bDry'),bw=document.getElementById('bWet');
+function set(wet){b.classList.toggle('wet',wet);b.classList.toggle('dry',!wet);bd.setAttribute('aria-pressed',!wet);bw.setAttribute('aria-pressed',wet);
+ lvl.textContent=wet?'LOW = nass':'HIGH = trocken';
+ st.className='state'+(wet?' wet-txt':'');
+ st.innerHTML=wet?'Mess-GPIO liest <b>LOW</b>. Nach 3 s: <b>Leck-Alarm</b>.':'Mess-GPIO liest <b>HIGH</b>, kein Alarm.';}
+bd.addEventListener('click',()=>set(false));bw.addEventListener('click',()=>set(true));
+document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);e.target.textContent='Kopiert'}catch(x){e.target.textContent='Bitte markieren und kopieren'}});
+}
+</script>
+</body>
+</html>
