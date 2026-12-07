@@ -66,7 +66,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <header class="band top"><div class="wrap">
 <h1>Leckagesensor für das Modellboot: zwei Kontakte, zwei GPIOs, drei Bauteile</h1>
 <p>Zwei blanke Fühler an der tiefsten Stelle im Rumpf. Wasser verbindet sie und zieht einen Eingang des ESP32 auf LOW. Gemessen wird nur kurz einmal pro Sekunde, damit die Kontakte kaum korrodieren.</p>
-<div class="by">Entwurf von PiperPilot · Stand 6.12.2026 · noch nicht in der Firmware, nicht aufgebaut</div>
+<div class="by">Entwurf von PiperPilot · Stand 7.12.2026 · eigene Firmware v0.10 im Repo, noch nicht aufgebaut</div>
 </div></header>
 
 <nav class="scroll" aria-label="Abschnitte">
@@ -199,6 +199,9 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <tr><td>Kamm aus Streifenraster, verzinnt</td><td>lange Kante, flach, billig</td><td>Zinn läuft mit der Zeit an</td></tr>
 <tr><td>Zwei Edelstahlschrauben M3 durch ABS-Plättchen</td><td>sehr robust, korrodiert kaum</td><td>kurze Kante, braucht leitfähigeres Wasser</td></tr>
 <tr><td>Zwei verzinnte Drähte parallel</td><td>passt in enge Rümpfe</td><td>schwer sauber zu fixieren</td></tr>
+<tr><td>Seeed Grove Water Sensor (101020018)</td><td>fertig, 2 × 2 cm, Kammform, 1 MΩ Pull-up an Bord</td><td>VCC an den Takt-GPIO mit 3,3 V, nie an 5 V. R1 entfällt, C1 = 10 nF. Firmware: „Fühlertyp: Grove 1M“. Stecker und Rückseite lackieren</td></tr>
+<tr><td>Rotes „Water Level Sensor“-Modul (S, +, −, S8050)</td><td>fertig, Verstärker an Bord, günstig</td><td>Spannung steigt mit Wasser (umgekehrt). + an den Takt-GPIO, nie 5 V. Firmware: „Fühlertyp: Modul S8050“. Blankes Kupfer korrodiert schneller</td></tr>
+<tr><td>Grove oder Eigenbau ohne VCC</td><td>nur zwei Adern (Signal, GND), passt an RX eines UART-Ports, +5V bleibt frei</td><td>interner Pull-up ca. 45 kΩ: nur nass/trocken, weniger empfindlich. Firmware: „Fühlertyp: Ohne VCC“</td></tr>
 <tr><td>Fertige Regensensor-Platine (YL-83)</td><td>fertig, Kammform</td><td>groß, Kupfer korrodiert schnell. Nur die Fühlerplatte nutzen, nicht die LM393-Platine</td></tr>
 </tbody></table>
 </div>
@@ -290,6 +293,8 @@ const pins=[
  ["Sound Mini C3","ESP32-C3 Pro Mini","GPIO 10","GPIO 7","Frei sind nur 0, 7, 10. GPIO 10 hat keinen ADC; GPIO 0 ginge als ADC-Eingang."],
  ["Multiswitch-Sound S3","ESP32-S3-DevKitC-1","GPIO 8","GPIO 9","Auf der Platine nicht beschaltet (No-Connect). Draht oben an der Stiftleiste des DevKits anlöten."],
  ["Multiswitch S3","ESP32-S3-Zero","GPIO 3","nur Ein-Pin-Variante","Am Header ist nur GPIO 3 frei. Alternativ GPIO 1/2, wenn Port C nicht genutzt wird."],
+ ["Eigenes Modul C3 (Firmware v0.10)","ESP32-C3 SuperMini","GPIO 3 (2. Fühler: 1)","GPIO 4 (2. Fühler: 0)","Separate Firmware aus diesem Repo. CRSF an 20/21, Alarmausgang GPIO 5."],
+ ["Eigenes Modul S3 (Firmware v0.10)","ESP32-S3-Zero","GPIO 9 (2. Fühler: 7)","GPIO 10 (2. Fühler: 8)","Separate Firmware aus diesem Repo. CRSF an 44/43, Alarmausgang GPIO 5."],
  ["Multiswitch C3","ESP32-C3 SuperMini","kein Pin frei","","Alle Pins belegt (8 Ausgänge, 2 UARTs, BOOT). Nur möglich, wenn Port B wegfällt (GPIO 8/10)."]
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

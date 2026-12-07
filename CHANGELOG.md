@@ -1,5 +1,17 @@
 # Changelog
 
+Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
+
+## v0.10 (07.12.2026, RC_Common 1.6.0)
+- Erste Firmware: separates Sensormodul für ESP32-C3 SuperMini und ESP32-S3-Zero (eine Firmware, Pins per Compiler).
+- Zwei Fühler, Messung per ADC mit getaktetem Pull-up (1 s, 50 ms), Schwelle 5–95 %, Alarm nach 1–30 s.
+- CRSF-Telemetrie als Temperatur-Frame (Alarm, Nässe Fühler 1/2), Lua-Menü, Status-LED, Alarmausgang GPIO 5.
+- Weboberfläche: Zustand mit Nässe-Balken, Einstellungen, Alarm testen, WLAN, Export/Import, Firmware-Update.
+- Fühlertyp wählbar (Lua Feld 17, WebUI): „Eigenbau 100k“ (50 ms Messzeit, Schwelle 30 %) oder „Grove 1M“ für den Seeed Grove Water Sensor 101020018 (250 ms, Schwelle 50 %). NVS `ftyp`. Anschluss im README.
+- Vierter Fühlertyp „Ohne VCC (int. Pull-up)“: nur Signal und GND, interner Pull-up nur zum Messen, Entscheidung digital (nass/trocken), Spannung als Info. Vorbereitung für den Fühler am RX eines UART-Ports der Module. README: Anschluss am UART-Port und Testprotokoll für den C3-Test.
+- Dritter Fühlertyp „Modul S8050“ für das rote „Water Level Sensor“-Modul (S, +, −): Spannung steigt mit Wasser, Messung umgedreht (2,6 V = 100 %).
+- Build per GitHub Actions. Noch nicht auf Hardware getestet.
+
 ## v0.01 (06.12.2026)
 - Erster Entwurf: Schaltbild, Einbauskizze im Rumpf, Kammfühler, Teileliste, freie GPIOs je Modul (docs/index.html).
 - Noch nicht aufgebaut, keine Firmware.

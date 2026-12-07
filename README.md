@@ -23,8 +23,80 @@ Leckagesensor für RC-Modellboote: zwei blanke Fühler an der tiefsten Stelle im
 | Multiswitch S3 | ESP32-S3-Zero | 3 | – | Ein-Pin-Variante mit internem Pull-up, oder 1/2 wenn Port C frei |
 | Multiswitch C3 | ESP32-C3 SuperMini | – | – | kein Pin frei |
 
+## Eigene Firmware (v0.10)
+
+Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firmware/RC_Leckagesensor/`. Eine Firmware für beide Boards, der Compiler wählt die Pins. Arduino IDE: Board „ESP32C3 Dev Module“ bzw. „ESP32S3 Dev Module“, **USB CDC On Boot: Enabled**. Fertige Dateien baut GitHub Actions (Reiter Actions, Artefakt `RC_Leckagesensor-C3` / `-S3`).
+
+| Anschluss | ESP32-C3 SuperMini | ESP32-S3-Zero |
+|---|---|---|
+| CRSF vom Empfänger/Router (RX / TX) | GPIO 20 / 21 | GPIO 44 / 43 |
+| Fühler 1: Mess (ADC) / Takt | GPIO 3 / 4 | GPIO 9 / 10 |
+| Fühler 2: Mess (ADC) / Takt | GPIO 1 / 0 | GPIO 7 / 8 |
+| Alarmausgang (HIGH = Alarm) | GPIO 5 | GPIO 5 |
+| Status-LED | GPIO 8 (blau, Onboard) | GPIO 21 (RGB, Onboard) |
+| WLAN an/aus (2 s halten) | BOOT-Taste (GPIO 9) | BOOT-Taste (GPIO 0) |
+
+Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ (optional) vom Knoten zum Mess-GPIO, Fühler A am Knoten, Fühler B an GND. Der Alarmausgang liefert nur wenige mA: Summer oder Lampe über einen Transistor (z. B. BC337 mit 1 kΩ an der Basis) schalten.
+
+**Fertiger Fühler: Seeed Grove Water Sensor (101020018).** 2 × 2 cm, Kammstruktur mit 1 MΩ Pull-up auf der Platine. Seeed gibt 5 V an, er läuft aber genauso an 3,3 V. **Nie an 5 V anschließen**, sonst liegt der Ausgang trocken auf 5 V und schadet dem ESP32. Anschluss ohne eigenen 100 kΩ:
+
+| Grove-Kabel | an |
+|---|---|
+| Rot (VCC) | Takt-GPIO (Spannung nur während der Messung, kaum Korrosion) |
+| Gelb (SIG) | Mess-GPIO (optional über 1 kΩ) |
+| Schwarz (GND) | GND |
+| Weiß (NC) | frei |
+
+Dazu 10 nF von SIG nach GND (statt 100 nF). In Lua oder WebUI **„Fühlertyp: Grove 1M“** wählen: die Messung wartet 250 ms statt 50 ms, die Schwelle springt auf 50 %. Wegen des hohen Widerstands ist er sehr empfindlich, Kondenswasser kann schon melden; dann die Schwelle erhöhen. Einbau: Kammfläche nach unten zum Boden, Stecker nach oben, Rückseite, Widerstand und Stecker mit Klarlack schützen (die Platine ist nicht wasserdicht). Quelle: [Seeed Wiki](https://wiki.seeedstudio.com/Grove-Water_Sensor/).
+
+**Fertiger Fühler: rotes „Water Level Sensor“-Modul (Pins S, +, −, Transistor S8050).** Etwa 62 × 20 mm, oft als „Wasserstandssensor“ angeboten. Es hat einen Verstärker an Bord: Wasser lässt den Ausgang S **steigen** (trocken ca. 0 V, nass bis ca. 2,6 V). Anschluss ohne R1 und C1:
+
+| Pin | an |
+|---|---|
+| + | Takt-GPIO (3,3 V, nie 5 V, Spannung nur während der Messung) |
+| S | Mess-GPIO (optional über 1 kΩ) |
+| − | GND |
+
+In Lua oder WebUI **„Fühlertyp: Modul S8050“** wählen, die Firmware dreht die Messung dann um (Schwelle 30 %). Flach mit den Leiterbahnen nach unten einbauen, Transistor und Stecker lackieren. Die blanken Kupferbahnen korrodieren schneller als beim Grove; Versionen mit Power-LED ziehen ein paar mA aus dem Takt-GPIO, das ist in Ordnung.
+
+**Ohne VCC (Fühlertyp „Ohne VCC (int. Pull-up)“).** Nur Signal und GND, VCC des Fühlers bleibt frei. Zum Messen schaltet der ESP32 kurz seinen internen Pull-up (ca. 45 kΩ) ein, liest den Pin digital (LOW = nass) und zieht ihn danach auf LOW, damit der Fühler spannungslos ist. Die Spannung wird zur Info mitgemessen (WebUI). Weniger empfindlich als mit Takt-GPIO, weil 45 kΩ statt 1 MΩ: das Wasser muss zwischen den Bahnen unter etwa 15 kΩ haben. Für den Grove: Gelb (SIG) an den Mess-GPIO, Schwarz an GND, Rot und Weiß frei.
+
+### Ziel: Fühler am UART-Port der Module
+
+Später soll der Fühler an einem freien UART-Port der bestehenden Module hängen (neue Port-Rolle „Leckagesensor“ neben CRSF, S.Port und GPS, Telemetrie wie hier) und im Forum vorgestellt werden. Der +5V-Pin des Ports bleibt dabei **immer frei**.
+
+| Variante | Fühler-Pin → Port-Pin | Empfindlichkeit |
+|---|---|---|
+| A: ohne VCC (bevorzugt) | SIG → RX, GND → GND, VCC frei | interner Pull-up ca. 45 kΩ, nur nass/trocken |
+| B: TX als Versorgung | VCC → TX, SIG → RX, GND → GND | Grove 1 MΩ, sehr empfindlich |
+
+RX-Pins mit ADC (Prozentwert möglich): Sound Mini S3 Port B (7) und C (5), Multiswitch S3 UART C (1). Ohne ADC (nur nass/trocken): Multiswitch-Sound S3 UART B/C (40/42), Multiswitch S3 UART B (12, ADC2 bei WLAN gesperrt), Multiswitch C3 UART B (8). Für Variante A reicht nass/trocken.
+
+### Test am C3 (Stand 07.12.2026)
+
+ESP32-C3 SuperMini mit dieser Firmware, CRSF an 20/21. Grove: Gelb → GPIO 3, Schwarz → GND, Rot frei. Fühlertyp „Ohne VCC (int. Pull-up)“. Zum Vergleich danach Rot → GPIO 4 und Fühlertyp „Grove 1M“ (Variante B).
+
+| Wasser | Variante | Spannung trocken (mV) | Spannung nass (mV) | Alarm ja/nein |
+|---|---|---|---|---|
+| Leitungswasser | A ohne VCC | | | |
+| Leitungswasser | B TX/Takt | | | |
+| Teichwasser | A ohne VCC | | | |
+| Teichwasser | B TX/Takt | | | |
+
+Spannungen stehen in der WebUI unter Übersicht neben dem Fühler. Ein paar Tropfen auf die Kammfläche reichen, Fühler danach abtrocknen.
+
+**Messung:** einmal pro Sekunde 50 ms takten, Spannung per ADC lesen. Nässe 0 % = trocken (3,3 V), 100 % = Kurzschluss. Alarm, wenn ein Fühler die Schwelle (Werkseinstellung 30 %) so viele Sekunden hintereinander überschreitet wie eingestellt (Werkseinstellung 3 s). Der Alarm endet, wenn es genauso lange trocken ist.
+
+**Meldung an den Sender:** CRSF-Temperatur-Frame (0x0D) einmal pro Sekunde, Quelle = „Telemetrie ID“ (Werkseinstellung 0). Wert 1 = Alarm (0 oder 100), Wert 2 und 3 = Nässe von Fühler 1 und 2 in %. In EdgeTX „Sensoren suchen“, den Alarm-Sensor z. B. „Leck“ nennen und einen Logikschalter „Leck > 50“ mit Sprachansage oder Vibration anlegen. Braucht EdgeTX mit Unterstützung für CRSF-Temperatur-Frames (ab 2.10).
+
+**Vor Ort:** LED rot blinkend (C3: Dauerlicht) bei Alarm, sonst das gemeinsame Schema der PiperPilot-Module (grün langsam = RC-Signal OK). Alarmausgang wahlweise Aus, Dauer oder Blinken.
+
+**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
+
+Grundlage ist eine unveränderte Kopie von RC_Common 1.6.0 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
+
 ## Stand
 
-Entwurf. Schaltung nicht aufgebaut und nicht getestet. Noch keine Firmware-Unterstützung in den Modulen.
+Firmware v0.10 kompiliert (CI), noch nicht auf Hardware getestet. Die Fühler-Schaltung ist noch nicht aufgebaut.
 
 Autor: PiperPilot
