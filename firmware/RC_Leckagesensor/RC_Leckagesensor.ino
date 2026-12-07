@@ -30,10 +30,15 @@ static constexpr int Version = 10;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;
+// Fuehlertypen: 0 Eigenbau 100k, 1 Grove Water Sensor 1M, 2 Modul mit
+// Transistor (rotes "Water Level Sensor"-Modul, S8050): beim Modul STEIGT
+// die Spannung mit Wasser (Emitterfolger, max. ca. 3,3 V - 0,7 V).
 // Ladezeit vor dem Lesen: Eigenbau 100k/100nF = 5 x 10 ms, Grove 1M (mit
-// 10 nF, auch ohne oder bis 100 nF) laenger
-static constexpr unsigned long MESS_LADEZEIT_MS[2] = {50, 250};
-static constexpr uint8_t       THR_DEFAULT[2]      = {30, 50};
+// 10 nF, auch ohne oder bis 100 nF) laenger.
+static constexpr uint8_t       SENSOR_TYPES        = 3;
+static constexpr unsigned long MESS_LADEZEIT_MS[3] = {50, 250, 50};
+static constexpr uint8_t       THR_DEFAULT[3]      = {30, 50, 30};
+static constexpr uint32_t      MV_MODUL_NASS       = 2600;
 static constexpr unsigned long CRSF_TIMEOUT_MS   = 2000;
 static constexpr unsigned long TEST_DAUER_MS     = 10000;
 static constexpr unsigned long BOOT_LONG_PRESS_MS = 2000;
@@ -41,7 +46,7 @@ static constexpr uint32_t      MV_TROCKEN        = 3300;  // Knoten ohne Wasser
 
 // ── Einstellungen (NVS-Namensraum "leck") ───────────────────────────
 static RcCommonSettings rc;          // WLAN, Geraetename, Moduladresse
-static uint8_t g_type     = 0;       // Fuehlertyp: 0 Eigenbau 100k, 1 Grove Water Sensor 1M
+static uint8_t g_type     = 0;       // Fuehlertyp: 0 Eigenbau 100k, 1 Grove 1M, 2 Modul S8050
 static uint8_t g_thr      = 30;      // Schwelle in % Naesse
 static uint8_t g_alarmSec = 3;       // so viele nasse Messungen = Alarm
 static bool    g_s2       = false;   // Fuehler 2 angeschlossen
@@ -91,7 +96,7 @@ static void sanitize() {
     g_alarmSec = constrain(g_alarmSec, 1, 30);
     if (g_outMode > 2) g_outMode = 1;
     if (g_teleId > 31) g_teleId = 0;
-    if (g_type > 1) g_type = 0;
+    if (g_type >= SENSOR_TYPES) g_type = 0;
 }
 
 static void nvsLoad() {
@@ -144,8 +149,13 @@ static void measureLoop() {
     for (int i = 0; i < 2; i++) {
         g_mv[i] = analogReadMilliVolts(SENS_MESS[i]);
         digitalWrite(SENS_TAKT[i], LOW);
-        uint32_t mv = min(g_mv[i], MV_TROCKEN);
-        g_wet[i] = (uint8_t)((MV_TROCKEN - mv) * 100 / MV_TROCKEN);
+        if (g_type == 2) {   // Modul mit Transistor: hoch = nass
+            uint32_t mv = min(g_mv[i], MV_MODUL_NASS);
+            g_wet[i] = (uint8_t)(mv * 100 / MV_MODUL_NASS);
+        } else {             // Pull-up: tief = nass
+            uint32_t mv = min(g_mv[i], MV_TROCKEN);
+            g_wet[i] = (uint8_t)((MV_TROCKEN - mv) * 100 / MV_TROCKEN);
+        }
     }
     if (!g_s2) g_wet[1] = 0;
 
@@ -240,7 +250,7 @@ static LuaMenu luaMenu(luaItems, LUA_COUNT + 1);
 static uint8_t lgAddr(uint8_t)            { return (uint8_t)rc.moduleAddr; }
 static void    lsAddr(uint8_t, uint8_t v) { rc.moduleAddr = v; crsf.setDeviceAddress(crsfAddr()); nvsSave(); }
 // Fuehlertyp wechseln setzt die Schwelle auf den Vorschlag des Typs
-static void setType(uint8_t t) { if (t > 1) t = 0; if (t != g_type) { g_type = t; g_thr = THR_DEFAULT[t]; } }
+static void setType(uint8_t t) { if (t >= SENSOR_TYPES) t = 0; if (t != g_type) { g_type = t; g_thr = THR_DEFAULT[t]; } }
 static uint8_t lgType(uint8_t)            { return g_type; }
 static void    lsType(uint8_t, uint8_t v) { setType(v); nvsSave(); }
 static uint8_t lgThr(uint8_t)             { return g_thr; }
@@ -302,7 +312,7 @@ static void buildLuaMenu() {
     m.select(14, 13, "Auto-Failsafe", "Aus;Ein", lgWAuto, lsWAuto);
     m.u8(15, 13, "Auto Timeout", 5, 240, "s", lgWTmo, lsWTmo);
     m.select(16, 13, "Dauerhaft an", "Aus;Ein", lgWAlw, lsWAlw);
-    m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M", lgType, lsType);
+    m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M;Modul S8050", lgType, lsType);
 }
 
 static void crsfLoop() {
@@ -397,7 +407,7 @@ static void handleConfig() {
     if (!webServer.hasArg("plain")) { sendErr("bad_request"); return; }
     String b = webServer.arg("plain");
     int iv; bool bv; String sv;
-    if (webJsonInt(b, "sensorType", iv)) setType((uint8_t)constrain(iv, 0, 1));
+    if (webJsonInt(b, "sensorType", iv)) setType((uint8_t)constrain(iv, 0, SENSOR_TYPES - 1));
     if (webJsonInt(b, "thr", iv))         g_thr = (uint8_t)constrain(iv, 5, 95);
     if (webJsonInt(b, "alarmSec", iv))    g_alarmSec = (uint8_t)constrain(iv, 1, 30);
     if (webJsonBool(b, "s2", bv))         g_s2 = bv;

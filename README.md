@@ -49,6 +49,16 @@ Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ 
 
 Dazu 10 nF von SIG nach GND (statt 100 nF). In Lua oder WebUI **„Fühlertyp: Grove 1M“** wählen: die Messung wartet 250 ms statt 50 ms, die Schwelle springt auf 50 %. Wegen des hohen Widerstands ist er sehr empfindlich, Kondenswasser kann schon melden; dann die Schwelle erhöhen. Einbau: Kammfläche nach unten zum Boden, Stecker nach oben, Rückseite, Widerstand und Stecker mit Klarlack schützen (die Platine ist nicht wasserdicht). Quelle: [Seeed Wiki](https://wiki.seeedstudio.com/Grove-Water_Sensor/).
 
+**Fertiger Fühler: rotes „Water Level Sensor“-Modul (Pins S, +, −, Transistor S8050).** Etwa 62 × 20 mm, oft als „Wasserstandssensor“ angeboten. Es hat einen Verstärker an Bord: Wasser lässt den Ausgang S **steigen** (trocken ca. 0 V, nass bis ca. 2,6 V). Anschluss ohne R1 und C1:
+
+| Pin | an |
+|---|---|
+| + | Takt-GPIO (3,3 V, nie 5 V, Spannung nur während der Messung) |
+| S | Mess-GPIO (optional über 1 kΩ) |
+| − | GND |
+
+In Lua oder WebUI **„Fühlertyp: Modul S8050“** wählen, die Firmware dreht die Messung dann um (Schwelle 30 %). Flach mit den Leiterbahnen nach unten einbauen, Transistor und Stecker lackieren. Die blanken Kupferbahnen korrodieren schneller als beim Grove; Versionen mit Power-LED ziehen ein paar mA aus dem Takt-GPIO, das ist in Ordnung.
+
 **Messung:** einmal pro Sekunde 50 ms takten, Spannung per ADC lesen. Nässe 0 % = trocken (3,3 V), 100 % = Kurzschluss. Alarm, wenn ein Fühler die Schwelle (Werkseinstellung 30 %) so viele Sekunden hintereinander überschreitet wie eingestellt (Werkseinstellung 3 s). Der Alarm endet, wenn es genauso lange trocken ist.
 
 **Meldung an den Sender:** CRSF-Temperatur-Frame (0x0D) einmal pro Sekunde, Quelle = „Telemetrie ID“ (Werkseinstellung 0). Wert 1 = Alarm (0 oder 100), Wert 2 und 3 = Nässe von Fühler 1 und 2 in %. In EdgeTX „Sensoren suchen“, den Alarm-Sensor z. B. „Leck“ nennen und einen Logikschalter „Leck > 50“ mit Sprachansage oder Vibration anlegen. Braucht EdgeTX mit Unterstützung für CRSF-Temperatur-Frames (ab 2.10).

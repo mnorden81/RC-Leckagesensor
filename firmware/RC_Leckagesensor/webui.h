@@ -44,12 +44,12 @@ button.s{font:inherit;border:1px solid var(--line);background:var(--p);color:var
 </section>
 <section id="t-set" hidden>
  <div class="card"><h2>Messung und Alarm</h2>
-  <label>Fühlertyp <select id="ftyp"><option value="0">Eigenbau (100 kΩ)</option><option value="1">Grove Water Sensor (1 MΩ)</option></select></label>
+  <label>Fühlertyp <select id="ftyp"><option value="0">Eigenbau (100 kΩ)</option><option value="1">Grove Water Sensor (1 MΩ)</option><option value="2">Modul mit Transistor (S8050)</option></select></label>
   <label>Schwelle (Nässe) <select id="thr"></select></label>
   <label>Alarm nach <select id="asec"></select></label>
   <label>Fühler 2 benutzen <select id="s2u"><option value="0">Aus</option><option value="1">An</option></select></label>
   <label>Alarmausgang <select id="aout"><option value="0">Aus</option><option value="1">Dauer</option><option value="2">Blinken</option></select></label>
-  <p class="mut">Nässe 0 % = trocken, 100 % = Kurzschluss zwischen den Fühlern. Bei sauberem Süßwasser die Schwelle senken. Ein anderer Fühlertyp setzt die Schwelle auf dessen Vorschlag (Eigenbau 30 %, Grove 50 %) und misst beim Grove länger (250 ms statt 50 ms). Grove: VCC an den Takt-GPIO, nie an 5 V. Der Alarm geht wieder aus, wenn es genauso lange trocken ist.</p>
+  <p class="mut">Nässe 0 % = trocken, 100 % = Kurzschluss zwischen den Fühlern. Bei sauberem Süßwasser die Schwelle senken. Ein anderer Fühlertyp setzt die Schwelle auf dessen Vorschlag (Eigenbau 30 %, Grove 50 %, Modul 30 %) und misst beim Grove länger (250 ms statt 50 ms). Grove und Modul: VCC bzw. + an den Takt-GPIO, nie an 5 V. Der Alarm geht wieder aus, wenn es genauso lange trocken ist.</p>
   <h2>CRSF</h2>
   <label>Moduladresse <select id="madr"></select></label>
   <label>Telemetrie ID <select id="tid"></select></label>
