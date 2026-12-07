@@ -33,11 +33,16 @@ static constexpr unsigned long MESS_INTERVALL_MS = 1000;
 // Fuehlertypen: 0 Eigenbau 100k, 1 Grove Water Sensor 1M, 2 Modul mit
 // Transistor (rotes "Water Level Sensor"-Modul, S8050): beim Modul STEIGT
 // die Spannung mit Wasser (Emitterfolger, max. ca. 3,3 V - 0,7 V).
+// 3 Ohne VCC: Fuehler (z. B. Grove, VCC frei) nur an Mess-GPIO und GND, der
+// interne Pull-up (ca. 45 kOhm) wird nur zum Messen eingeschaltet, danach
+// zieht der Pin auf LOW (Fuehler spannungslos). Entscheidung digital
+// (LOW = nass), die Spannung wird nur zur Info gemessen. So soll der Sensor
+// spaeter an RX eines UART-Ports der Module laufen (TX frei).
 // Ladezeit vor dem Lesen: Eigenbau 100k/100nF = 5 x 10 ms, Grove 1M (mit
 // 10 nF, auch ohne oder bis 100 nF) laenger.
-static constexpr uint8_t       SENSOR_TYPES        = 3;
-static constexpr unsigned long MESS_LADEZEIT_MS[3] = {50, 250, 50};
-static constexpr uint8_t       THR_DEFAULT[3]      = {30, 50, 30};
+static constexpr uint8_t       SENSOR_TYPES        = 4;
+static constexpr unsigned long MESS_LADEZEIT_MS[4] = {50, 250, 50, 50};
+static constexpr uint8_t       THR_DEFAULT[4]      = {30, 50, 30, 50};
 static constexpr uint32_t      MV_MODUL_NASS       = 2600;
 static constexpr unsigned long CRSF_TIMEOUT_MS   = 2000;
 static constexpr unsigned long TEST_DAUER_MS     = 10000;
@@ -141,12 +146,28 @@ static void measureLoop() {
         if (now - start < MESS_INTERVALL_MS) return;
         start = now;
         charging = true;
-        for (int i = 0; i < 2; i++) digitalWrite(SENS_TAKT[i], HIGH);
+        for (int i = 0; i < 2; i++) {
+            if (g_type == 3) {   // ohne VCC: Takt bleibt LOW, interner Pull-up
+                digitalWrite(SENS_TAKT[i], LOW);
+                pinMode(SENS_MESS[i], INPUT_PULLUP);
+            } else {
+                pinMode(SENS_MESS[i], INPUT);
+                digitalWrite(SENS_TAKT[i], HIGH);
+            }
+        }
         return;
     }
     if (now - start < MESS_LADEZEIT_MS[g_type]) return;
     charging = false;
     for (int i = 0; i < 2; i++) {
+        if (g_type == 3) {
+            bool low = digitalRead(SENS_MESS[i]) == LOW;
+            g_mv[i] = analogReadMilliVolts(SENS_MESS[i]);   // nur Info
+            pinMode(SENS_MESS[i], OUTPUT);
+            digitalWrite(SENS_MESS[i], LOW);                // spannungslos
+            g_wet[i] = low ? 100 : 0;
+            continue;
+        }
         g_mv[i] = analogReadMilliVolts(SENS_MESS[i]);
         digitalWrite(SENS_TAKT[i], LOW);
         if (g_type == 2) {   // Modul mit Transistor: hoch = nass
@@ -312,7 +333,7 @@ static void buildLuaMenu() {
     m.select(14, 13, "Auto-Failsafe", "Aus;Ein", lgWAuto, lsWAuto);
     m.u8(15, 13, "Auto Timeout", 5, 240, "s", lgWTmo, lsWTmo);
     m.select(16, 13, "Dauerhaft an", "Aus;Ein", lgWAlw, lsWAlw);
-    m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M;Modul S8050", lgType, lsType);
+    m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M;Modul S8050;Ohne VCC (int. Pull-up)", lgType, lsType);
 }
 
 static void crsfLoop() {

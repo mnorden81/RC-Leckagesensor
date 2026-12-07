@@ -201,6 +201,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
 <tr><td>Zwei verzinnte Drähte parallel</td><td>passt in enge Rümpfe</td><td>schwer sauber zu fixieren</td></tr>
 <tr><td>Seeed Grove Water Sensor (101020018)</td><td>fertig, 2 × 2 cm, Kammform, 1 MΩ Pull-up an Bord</td><td>VCC an den Takt-GPIO mit 3,3 V, nie an 5 V. R1 entfällt, C1 = 10 nF. Firmware: „Fühlertyp: Grove 1M“. Stecker und Rückseite lackieren</td></tr>
 <tr><td>Rotes „Water Level Sensor“-Modul (S, +, −, S8050)</td><td>fertig, Verstärker an Bord, günstig</td><td>Spannung steigt mit Wasser (umgekehrt). + an den Takt-GPIO, nie 5 V. Firmware: „Fühlertyp: Modul S8050“. Blankes Kupfer korrodiert schneller</td></tr>
+<tr><td>Grove oder Eigenbau ohne VCC</td><td>nur zwei Adern (Signal, GND), passt an RX eines UART-Ports, +5V bleibt frei</td><td>interner Pull-up ca. 45 kΩ: nur nass/trocken, weniger empfindlich. Firmware: „Fühlertyp: Ohne VCC“</td></tr>
 <tr><td>Fertige Regensensor-Platine (YL-83)</td><td>fertig, Kammform</td><td>groß, Kupfer korrodiert schnell. Nur die Fühlerplatte nutzen, nicht die LM393-Platine</td></tr>
 </tbody></table>
 </div>

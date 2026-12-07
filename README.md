@@ -59,6 +59,32 @@ Dazu 10 nF von SIG nach GND (statt 100 nF). In Lua oder WebUI **„Fühlertyp: G
 
 In Lua oder WebUI **„Fühlertyp: Modul S8050“** wählen, die Firmware dreht die Messung dann um (Schwelle 30 %). Flach mit den Leiterbahnen nach unten einbauen, Transistor und Stecker lackieren. Die blanken Kupferbahnen korrodieren schneller als beim Grove; Versionen mit Power-LED ziehen ein paar mA aus dem Takt-GPIO, das ist in Ordnung.
 
+**Ohne VCC (Fühlertyp „Ohne VCC (int. Pull-up)“).** Nur Signal und GND, VCC des Fühlers bleibt frei. Zum Messen schaltet der ESP32 kurz seinen internen Pull-up (ca. 45 kΩ) ein, liest den Pin digital (LOW = nass) und zieht ihn danach auf LOW, damit der Fühler spannungslos ist. Die Spannung wird zur Info mitgemessen (WebUI). Weniger empfindlich als mit Takt-GPIO, weil 45 kΩ statt 1 MΩ: das Wasser muss zwischen den Bahnen unter etwa 15 kΩ haben. Für den Grove: Gelb (SIG) an den Mess-GPIO, Schwarz an GND, Rot und Weiß frei.
+
+### Ziel: Fühler am UART-Port der Module
+
+Später soll der Fühler an einem freien UART-Port der bestehenden Module hängen (neue Port-Rolle „Leckagesensor“ neben CRSF, S.Port und GPS, Telemetrie wie hier) und im Forum vorgestellt werden. Der +5V-Pin des Ports bleibt dabei **immer frei**.
+
+| Variante | Fühler-Pin → Port-Pin | Empfindlichkeit |
+|---|---|---|
+| A: ohne VCC (bevorzugt) | SIG → RX, GND → GND, VCC frei | interner Pull-up ca. 45 kΩ, nur nass/trocken |
+| B: TX als Versorgung | VCC → TX, SIG → RX, GND → GND | Grove 1 MΩ, sehr empfindlich |
+
+RX-Pins mit ADC (Prozentwert möglich): Sound Mini S3 Port B (7) und C (5), Multiswitch S3 UART C (1). Ohne ADC (nur nass/trocken): Multiswitch-Sound S3 UART B/C (40/42), Multiswitch S3 UART B (12, ADC2 bei WLAN gesperrt), Multiswitch C3 UART B (8). Für Variante A reicht nass/trocken.
+
+### Test am C3 (Stand 07.12.2026)
+
+ESP32-C3 SuperMini mit dieser Firmware, CRSF an 20/21. Grove: Gelb → GPIO 3, Schwarz → GND, Rot frei. Fühlertyp „Ohne VCC (int. Pull-up)“. Zum Vergleich danach Rot → GPIO 4 und Fühlertyp „Grove 1M“ (Variante B).
+
+| Wasser | Variante | Spannung trocken (mV) | Spannung nass (mV) | Alarm ja/nein |
+|---|---|---|---|---|
+| Leitungswasser | A ohne VCC | | | |
+| Leitungswasser | B TX/Takt | | | |
+| Teichwasser | A ohne VCC | | | |
+| Teichwasser | B TX/Takt | | | |
+
+Spannungen stehen in der WebUI unter Übersicht neben dem Fühler. Ein paar Tropfen auf die Kammfläche reichen, Fühler danach abtrocknen.
+
 **Messung:** einmal pro Sekunde 50 ms takten, Spannung per ADC lesen. Nässe 0 % = trocken (3,3 V), 100 % = Kurzschluss. Alarm, wenn ein Fühler die Schwelle (Werkseinstellung 30 %) so viele Sekunden hintereinander überschreitet wie eingestellt (Werkseinstellung 3 s). Der Alarm endet, wenn es genauso lange trocken ist.
 
 **Meldung an den Sender:** CRSF-Temperatur-Frame (0x0D) einmal pro Sekunde, Quelle = „Telemetrie ID“ (Werkseinstellung 0). Wert 1 = Alarm (0 oder 100), Wert 2 und 3 = Nässe von Fühler 1 und 2 in %. In EdgeTX „Sensoren suchen“, den Alarm-Sensor z. B. „Leck“ nennen und einen Logikschalter „Leck > 50“ mit Sprachansage oder Vibration anlegen. Braucht EdgeTX mit Unterstützung für CRSF-Temperatur-Frames (ab 2.10).
