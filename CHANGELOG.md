@@ -7,6 +7,7 @@ Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein R
 - Zwei Fühler, Messung per ADC mit getaktetem Pull-up (1 s, 50 ms), Schwelle 5–95 %, Alarm nach 1–30 s.
 - CRSF-Telemetrie als Temperatur-Frame (Alarm, Nässe Fühler 1/2), Lua-Menü, Status-LED, Alarmausgang GPIO 5.
 - Weboberfläche: Zustand mit Nässe-Balken, Einstellungen, Alarm testen, WLAN, Export/Import, Firmware-Update.
+- Fühlertyp wählbar (Lua Feld 17, WebUI): „Eigenbau 100k“ (50 ms Messzeit, Schwelle 30 %) oder „Grove 1M“ für den Seeed Grove Water Sensor 101020018 (250 ms, Schwelle 50 %). NVS `ftyp`. Anschluss im README.
 - Build per GitHub Actions. Noch nicht auf Hardware getestet.
 
 ## v0.01 (06.12.2026)

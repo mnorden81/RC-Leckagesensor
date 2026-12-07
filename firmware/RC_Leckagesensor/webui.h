@@ -44,11 +44,12 @@ button.s{font:inherit;border:1px solid var(--line);background:var(--p);color:var
 </section>
 <section id="t-set" hidden>
  <div class="card"><h2>Messung und Alarm</h2>
+  <label>Fühlertyp <select id="ftyp"><option value="0">Eigenbau (100 kΩ)</option><option value="1">Grove Water Sensor (1 MΩ)</option></select></label>
   <label>Schwelle (Nässe) <select id="thr"></select></label>
   <label>Alarm nach <select id="asec"></select></label>
   <label>Fühler 2 benutzen <select id="s2u"><option value="0">Aus</option><option value="1">An</option></select></label>
   <label>Alarmausgang <select id="aout"><option value="0">Aus</option><option value="1">Dauer</option><option value="2">Blinken</option></select></label>
-  <p class="mut">Nässe 0 % = trocken, 100 % = Kurzschluss zwischen den Fühlern. Bei sauberem Süßwasser die Schwelle senken. Der Alarm geht wieder aus, wenn es genauso lange trocken ist.</p>
+  <p class="mut">Nässe 0 % = trocken, 100 % = Kurzschluss zwischen den Fühlern. Bei sauberem Süßwasser die Schwelle senken. Ein anderer Fühlertyp setzt die Schwelle auf dessen Vorschlag (Eigenbau 30 %, Grove 50 %) und misst beim Grove länger (250 ms statt 50 ms). Grove: VCC an den Takt-GPIO, nie an 5 V. Der Alarm geht wieder aus, wenn es genauso lange trocken ist.</p>
   <h2>CRSF</h2>
   <label>Moduladresse <select id="madr"></select></label>
   <label>Telemetrie ID <select id="tid"></select></label>
@@ -92,11 +93,11 @@ function bar(el,name,w,mv,thr,on){if(!on){$(el).innerHTML='<div class="mut">'+na
   $(el).innerHTML='<div>'+name+': <b class="'+(w>=thr?'bad':'ok')+'">'+(w>=thr?'nass':'trocken')+'</b> <span class="mut">('+mv+' mV)</span></div>'+
   '<div class="bar"><i style="width:'+w+'%"></i><b style="left:'+thr+'%"></b><span>'+w+' %</span></div>';}
 function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then(function(c){
-  $('thr').value=c.thr;$('asec').value=c.alarmSec;$('s2u').value=c.s2?1:0;$('aout').value=c.outMode;
+  window.LT=c.sensorType;$('ftyp').value=c.sensorType;$('thr').value=c.thr;$('asec').value=c.alarmSec;$('s2u').value=c.s2?1:0;$('aout').value=c.outMode;
   $('madr').value=c.moduleAddr;$('tid').value=c.teleId;$('rgb').value=c.ledRgb?1:0;$('rgbrow').hidden=!c.rgbLed;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;});}
-$('saveSet').onclick=function(){post('/api/config',{thr:+$('thr').value,alarmSec:+$('asec').value,s2:$('s2u').value==='1',outMode:+$('aout').value,
-  moduleAddr:+$('madr').value,teleId:+$('tid').value,ledRgb:$('rgb').value==='1'}).then(function(r){msg('smsg',r,'Gespeichert, gilt sofort.');});};
+$('saveSet').onclick=function(){var t=+$('ftyp').value,d={sensorType:t};if(t===+(window.LT||0))d.thr=+$('thr').value;post('/api/config',Object.assign(d,{alarmSec:+$('asec').value,s2:$('s2u').value==='1',outMode:+$('aout').value,
+  moduleAddr:+$('madr').value,teleId:+$('tid').value,ledRgb:$('rgb').value==='1'})).then(function(r){msg('smsg',r,'Gespeichert, gilt sofort.');loadCfg();});};
 $('saveSys').onclick=function(){var d={ssid:$('ssid').value,ip:$('ip').value,devName:$('dnam').value,wifiAuto:$('wauto').value==='1',wifiTimeout:+$('wtmo').value,wifiAlways:$('walw').value==='1'};
   if($('pass').value)d.pass=$('pass').value;post('/api/config',d).then(function(r){msg('ymsg',r,'Gespeichert. WLAN-Name, Passwort und IP gelten nach dem Neustart.');});};
 $('rst').onclick=function(){post('/api/restart').then(function(){$('ymsg').textContent='Startet neu …';});};

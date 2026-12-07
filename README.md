@@ -38,13 +38,24 @@ Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firm
 
 Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ (optional) vom Knoten zum Mess-GPIO, Fühler A am Knoten, Fühler B an GND. Der Alarmausgang liefert nur wenige mA: Summer oder Lampe über einen Transistor (z. B. BC337 mit 1 kΩ an der Basis) schalten.
 
+**Fertiger Fühler: Seeed Grove Water Sensor (101020018).** 2 × 2 cm, Kammstruktur mit 1 MΩ Pull-up auf der Platine. Seeed gibt 5 V an, er läuft aber genauso an 3,3 V. **Nie an 5 V anschließen**, sonst liegt der Ausgang trocken auf 5 V und schadet dem ESP32. Anschluss ohne eigenen 100 kΩ:
+
+| Grove-Kabel | an |
+|---|---|
+| Rot (VCC) | Takt-GPIO (Spannung nur während der Messung, kaum Korrosion) |
+| Gelb (SIG) | Mess-GPIO (optional über 1 kΩ) |
+| Schwarz (GND) | GND |
+| Weiß (NC) | frei |
+
+Dazu 10 nF von SIG nach GND (statt 100 nF). In Lua oder WebUI **„Fühlertyp: Grove 1M“** wählen: die Messung wartet 250 ms statt 50 ms, die Schwelle springt auf 50 %. Wegen des hohen Widerstands ist er sehr empfindlich, Kondenswasser kann schon melden; dann die Schwelle erhöhen. Einbau: Kammfläche nach unten zum Boden, Stecker nach oben, Rückseite, Widerstand und Stecker mit Klarlack schützen (die Platine ist nicht wasserdicht). Quelle: [Seeed Wiki](https://wiki.seeedstudio.com/Grove-Water_Sensor/).
+
 **Messung:** einmal pro Sekunde 50 ms takten, Spannung per ADC lesen. Nässe 0 % = trocken (3,3 V), 100 % = Kurzschluss. Alarm, wenn ein Fühler die Schwelle (Werkseinstellung 30 %) so viele Sekunden hintereinander überschreitet wie eingestellt (Werkseinstellung 3 s). Der Alarm endet, wenn es genauso lange trocken ist.
 
 **Meldung an den Sender:** CRSF-Temperatur-Frame (0x0D) einmal pro Sekunde, Quelle = „Telemetrie ID“ (Werkseinstellung 0). Wert 1 = Alarm (0 oder 100), Wert 2 und 3 = Nässe von Fühler 1 und 2 in %. In EdgeTX „Sensoren suchen“, den Alarm-Sensor z. B. „Leck“ nennen und einen Logikschalter „Leck > 50“ mit Sprachansage oder Vibration anlegen. Braucht EdgeTX mit Unterstützung für CRSF-Temperatur-Frames (ab 2.10).
 
 **Vor Ort:** LED rot blinkend (C3: Dauerlicht) bei Alarm, sonst das gemeinsame Schema der PiperPilot-Module (grün langsam = RC-Signal OK). Alarmausgang wahlweise Aus, Dauer oder Blinken.
 
-**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
+**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
 
 Grundlage ist eine unveränderte Kopie von RC_Common 1.6.0 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
 
