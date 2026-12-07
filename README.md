@@ -23,8 +23,33 @@ Leckagesensor für RC-Modellboote: zwei blanke Fühler an der tiefsten Stelle im
 | Multiswitch S3 | ESP32-S3-Zero | 3 | – | Ein-Pin-Variante mit internem Pull-up, oder 1/2 wenn Port C frei |
 | Multiswitch C3 | ESP32-C3 SuperMini | – | – | kein Pin frei |
 
+## Eigene Firmware (v0.10)
+
+Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firmware/RC_Leckagesensor/`. Eine Firmware für beide Boards, der Compiler wählt die Pins. Arduino IDE: Board „ESP32C3 Dev Module“ bzw. „ESP32S3 Dev Module“, **USB CDC On Boot: Enabled**. Fertige Dateien baut GitHub Actions (Reiter Actions, Artefakt `RC_Leckagesensor-C3` / `-S3`).
+
+| Anschluss | ESP32-C3 SuperMini | ESP32-S3-Zero |
+|---|---|---|
+| CRSF vom Empfänger/Router (RX / TX) | GPIO 20 / 21 | GPIO 44 / 43 |
+| Fühler 1: Mess (ADC) / Takt | GPIO 3 / 4 | GPIO 9 / 10 |
+| Fühler 2: Mess (ADC) / Takt | GPIO 1 / 0 | GPIO 7 / 8 |
+| Alarmausgang (HIGH = Alarm) | GPIO 5 | GPIO 5 |
+| Status-LED | GPIO 8 (blau, Onboard) | GPIO 21 (RGB, Onboard) |
+| WLAN an/aus (2 s halten) | BOOT-Taste (GPIO 9) | BOOT-Taste (GPIO 0) |
+
+Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ (optional) vom Knoten zum Mess-GPIO, Fühler A am Knoten, Fühler B an GND. Der Alarmausgang liefert nur wenige mA: Summer oder Lampe über einen Transistor (z. B. BC337 mit 1 kΩ an der Basis) schalten.
+
+**Messung:** einmal pro Sekunde 50 ms takten, Spannung per ADC lesen. Nässe 0 % = trocken (3,3 V), 100 % = Kurzschluss. Alarm, wenn ein Fühler die Schwelle (Werkseinstellung 30 %) so viele Sekunden hintereinander überschreitet wie eingestellt (Werkseinstellung 3 s). Der Alarm endet, wenn es genauso lange trocken ist.
+
+**Meldung an den Sender:** CRSF-Temperatur-Frame (0x0D) einmal pro Sekunde, Quelle = „Telemetrie ID“ (Werkseinstellung 0). Wert 1 = Alarm (0 oder 100), Wert 2 und 3 = Nässe von Fühler 1 und 2 in %. In EdgeTX „Sensoren suchen“, den Alarm-Sensor z. B. „Leck“ nennen und einen Logikschalter „Leck > 50“ mit Sprachansage oder Vibration anlegen. Braucht EdgeTX mit Unterstützung für CRSF-Temperatur-Frames (ab 2.10).
+
+**Vor Ort:** LED rot blinkend (C3: Dauerlicht) bei Alarm, sonst das gemeinsame Schema der PiperPilot-Module (grün langsam = RC-Signal OK). Alarmausgang wahlweise Aus, Dauer oder Blinken.
+
+**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
+
+Grundlage ist eine unveränderte Kopie von RC_Common 1.6.0 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
+
 ## Stand
 
-Entwurf. Schaltung nicht aufgebaut und nicht getestet. Noch keine Firmware-Unterstützung in den Modulen.
+Firmware v0.10 kompiliert (CI), noch nicht auf Hardware getestet. Die Fühler-Schaltung ist noch nicht aufgebaut.
 
 Autor: PiperPilot
