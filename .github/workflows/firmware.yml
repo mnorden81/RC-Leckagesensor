@@ -1,0 +1,81 @@
+name: Firmware bauen
+
+# RC_Common-Kopie pruefen, Host-Tests, Firmware fuer ESP32-C3 und
+# ESP32-S3 mit festem Core bauen, Images hochladen und (Push auf main mit
+# neuer Version in CHANGELOG.md) an ein Release haengen.
+on:
+  push:
+    paths: ["firmware/**", ".github/**", "CHANGELOG.md"]
+  pull_request:
+    paths: ["firmware/**", ".github/**", "CHANGELOG.md"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+env:
+  RC_COMMON: firmware/RC_Leckagesensor/src/RC_Common
+
+jobs:
+  rc-common:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: RC_Common unveraendert (MANIFEST.sha256)
+        run: cd "$RC_COMMON" && sha256sum -c --quiet MANIFEST.sha256
+      - name: Host-Tests (CRSF, Lua-Menue, LED, Einstellungen)
+        run: sh "$RC_COMMON/tests/run_tests.sh"
+
+  build:
+    needs: rc-common
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: C3
+            chip: esp32c3
+            fqbn: esp32:esp32:esp32c3:CDCOnBoot=cdc
+          - board: S3
+            chip: esp32s3
+            fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: ESP32-Core und Bibliotheken installieren
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.0.7
+          arduino-cli lib install "TinyGPSPlus@1.0.3"
+      - name: Kompilieren (${{ matrix.board }})
+        run: |
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings default \
+            --output-dir build/${{ matrix.board }} firmware/RC_Leckagesensor
+          ls -l build/${{ matrix.board }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RC_Leckagesensor-${{ matrix.board }}
+          # *.ino.bin = OTA-Update, *.merged.bin = Komplett-Image ab 0x0 (USB)
+          path: build/${{ matrix.board }}/*.bin
+      - name: An Release anhaengen (Web-Flasher)
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          CHIP: ${{ matrix.chip }}
+          BUILD: build/${{ matrix.board }}
+        run: |
+          mkdir -p flasher
+          cp "$BUILD"/*.ino.bootloader.bin "flasher/$CHIP-bootloader.bin"
+          cp "$BUILD"/*.ino.partitions.bin "flasher/$CHIP-partitions.bin"
+          cp "$BUILD"/*.ino.bin            "flasher/$CHIP-app.bin"
+          cp "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -n1)" "flasher/$CHIP-boot_app0.bin"
+          sh .github/flasher-release.sh flasher/*.bin
+      # Gegenprobe mit dem neueren Core (Arduino IDE nutzt 3.3.12), nur Kompiliertest
+      - name: Kompilieren mit esp32-Core 3.3.12 (${{ matrix.board }})
+        run: |
+          arduino-cli core install esp32:esp32@3.3.12
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --warnings default firmware/RC_Leckagesensor
