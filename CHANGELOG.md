@@ -2,6 +2,12 @@
 
 Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
 
+## v0.11 (09.12.2026, RC_Common 1.7.0)
+- **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Löscht den NVS-Bereich `leck` und startet neu. Vorher legt das Modul eine Rückhol-Kopie an, „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
+- Auslöser: WebUI „WLAN & System“, Karte „Werkseinstellung“; Lua-Ordner „Werkseinstellung“ (Felder 18–21, „Sicher?“ und innerhalb von 10 s „JA, jetzt“); BOOT-Taste 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauerlicht, über 15 s = Abbruch).
+- BOOT-Taste: WLAN jetzt mit 2–5 s halten und **loslassen** (vorher nach 2 s ohne Loslassen).
+- Noch nicht auf Hardware getestet.
+
 ## v0.10 (07.12.2026, RC_Common 1.6.0)
 - Erste Firmware: separates Sensormodul für ESP32-C3 SuperMini und ESP32-S3-Zero (eine Firmware, Pins per Compiler).
 - Zwei Fühler, Messung per ADC mit getaktetem Pull-up (1 s, 50 ms), Schwelle 5–95 %, Alarm nach 1–30 s.

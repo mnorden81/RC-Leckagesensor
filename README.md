@@ -23,7 +23,7 @@ Leckagesensor für RC-Modellboote: zwei blanke Fühler an der tiefsten Stelle im
 | Multiswitch S3 | ESP32-S3-Zero | 3 | – | Ein-Pin-Variante mit internem Pull-up, oder 1/2 wenn Port C frei |
 | Multiswitch C3 | ESP32-C3 SuperMini | – | – | kein Pin frei |
 
-## Eigene Firmware (v0.10)
+## Eigene Firmware (v0.11)
 
 Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firmware/RC_Leckagesensor/`. Eine Firmware für beide Boards, der Compiler wählt die Pins. Arduino IDE: Board „ESP32C3 Dev Module“ bzw. „ESP32S3 Dev Module“, **USB CDC On Boot: Enabled**. Fertige Dateien baut GitHub Actions (Reiter Actions, Artefakt `RC_Leckagesensor-C3` / `-S3`).
 
@@ -34,7 +34,9 @@ Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firm
 | Fühler 2: Mess (ADC) / Takt | GPIO 1 / 0 | GPIO 7 / 8 |
 | Alarmausgang (HIGH = Alarm) | GPIO 5 | GPIO 5 |
 | Status-LED | GPIO 8 (blau, Onboard) | GPIO 21 (RGB, Onboard) |
-| WLAN an/aus (2 s halten) | BOOT-Taste (GPIO 9) | BOOT-Taste (GPIO 0) |
+| WLAN an/aus (2–5 s halten und loslassen), Werkseinstellung (10–15 s) | BOOT-Taste (GPIO 9) | BOOT-Taste (GPIO 0) |
+
+**Werkseinstellung (ab v0.11):** WebUI „WLAN & System“ → Karte „Werkseinstellung“, Lua-Ordner „Werkseinstellung“ (erst „Sicher?“, dann innerhalb von 10 s „JA, jetzt“) oder BOOT 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauerlicht; länger als 15 s = abgebrochen). Setzt alle Einstellungen zurück und startet neu, WLAN danach wieder „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Vorher legt das Modul eine Rückhol-Kopie an, „Letzten Reset rückgängig“ bzw. Lua „Reset rueckgaengig“ holt sie zurück.
 
 Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ (optional) vom Knoten zum Mess-GPIO, Fühler A am Knoten, Fühler B an GND. Der Alarmausgang liefert nur wenige mA: Summer oder Lampe über einen Transistor (z. B. BC337 mit 1 kΩ an der Basis) schalten.
 
