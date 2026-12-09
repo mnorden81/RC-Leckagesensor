@@ -83,7 +83,7 @@ button.s{font:inherit;border:1px solid var(--line);background:var(--p);color:var
 <script>
 rcFactoryCard(document.getElementById('rc-factory'),{btn:'d',btn2:'s',
   items:['Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang','Modul-Adresse, Telemetrie-ID','WLAN-Name, Passwort, Gerätename','LED-Farbfolge'],
-  keep:'nichts im Modul, vorher ggf. „Export als Datei“'});
+  keep:'nichts im Modul, vorher ggf. „Export als Datei“',pass:'12345678'});
 var $=function(i){return document.getElementById(i);};
 function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||{})}).then(function(r){return r.json();}).catch(function(){return {ok:false,error:'offline'};});}
 function msg(id,r,t){$(id).textContent=r&&r.ok?t:'Fehler: '+(window.rcErrText?rcErrText(r?r.error:''):(r?r.error:''));}
