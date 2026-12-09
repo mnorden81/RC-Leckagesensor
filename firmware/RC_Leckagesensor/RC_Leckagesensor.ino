@@ -24,9 +24,10 @@
 #include "src/RC_Common/status_led.h"
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/web_common.h"
+#include "src/RC_Common/factory_reset.h"   // v0.11: Werkseinstellung
 
 // Version als Zahl (10 = v0.10), geht auch als CRSF "Parameter Version" raus
-static constexpr int Version = 10;
+static constexpr int Version = 11;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;
@@ -46,7 +47,6 @@ static constexpr uint8_t       THR_DEFAULT[4]      = {30, 50, 30, 50};
 static constexpr uint32_t      MV_MODUL_NASS       = 2600;
 static constexpr unsigned long CRSF_TIMEOUT_MS   = 2000;
 static constexpr unsigned long TEST_DAUER_MS     = 10000;
-static constexpr unsigned long BOOT_LONG_PRESS_MS = 2000;
 static constexpr uint32_t      MV_TROCKEN        = 3300;  // Knoten ohne Wasser
 
 // ── Einstellungen (NVS-Namensraum "leck") ───────────────────────────
@@ -209,9 +209,13 @@ static void alarmOutput() {
     digitalWrite(ALARM_PIN, on ? HIGH : LOW);
 }
 
+static FactoryButton bootBtn;   // v0.11, siehe bootButtonCheck()
+
 static void updateLed() {
     unsigned long now = millis();
     statusLed.setRgbOrder(g_ledRgb);
+    uint8_t fr, fg, fb;   // v0.11: BOOT gehalten -> blau / rot blinkend / rot
+    if (factoryButtonLook(bootBtn.phase(now), now, true, fr, fg, fb)) { statusLed.writeRgb(fr, fg, fb); return; }
     if (alarmShown()) {
         // Alarm: rot blinkend 250/250 ms (einfache LED: Dauerlicht)
 #if LED_WS2812
@@ -250,21 +254,21 @@ static void apOff() {
     Serial.println("WLAN aus");
 }
 
+// BOOT-Taste, ausgewertet beim Loslassen (v0.11, RC_Common FactoryButton):
+// 2-5 s = WLAN an/aus, 10-15 s = Werkseinstellung, > 15 s = abgebrochen
 static void bootButtonCheck() {
-    static bool armed = false, pressed = false, fired = false;
-    static unsigned long downMs = 0;
-    bool down = digitalRead(BOOT_BTN_PIN) == LOW;
-    if (!armed) { if (!down) armed = true; return; }
-    if (!down) { pressed = false; return; }
-    unsigned long now = millis();
-    if (!pressed) { pressed = true; fired = false; downMs = now; return; }
-    if (fired || now - downMs < BOOT_LONG_PRESS_MS) return;
-    fired = true;
-    if (g_apActive) apOff(); else apOn();
+    uint8_t ev = bootBtn.update(digitalRead(BOOT_BTN_PIN) == LOW, millis());
+    if (ev == FBTN_EV_WIFI) { if (g_apActive) apOff(); else apOn(); }
+    else if (ev == FBTN_EV_RESET) { Serial.println("BOOT-Taste: Werkseinstellung"); rcFactoryRequest(RC_FACTORY_RESET); }
 }
 
+// v0.11: Werkseinstellung, loescht NVS "leck" komplett
+static const char* const FACTORY_NS[] = {"leck"};
+static const RcFactoryConfig FACTORY_CFG = {FACTORY_NS, 1, nullptr, 0, "RC-Leckagesensor", false, nullptr};
+
 // ── Lua-Menue ───────────────────────────────────────────────────────
-static constexpr uint8_t LUA_COUNT = 17;
+static constexpr uint8_t FACTORY_FI = 18;   // v0.11: Ordner "Werkseinstellung" (18-21)
+static constexpr uint8_t LUA_COUNT = 21;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, LUA_COUNT + 1);
 
@@ -334,6 +338,8 @@ static void buildLuaMenu() {
     m.u8(15, 13, "Auto Timeout", 5, 240, "s", lgWTmo, lsWTmo);
     m.select(16, 13, "Dauerhaft an", "Aus;Ein", lgWAlw, lsWAlw);
     m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M;Modul S8050;Ohne VCC (int. Pull-up)", lgType, lsType);
+    factoryLuaAdd(m, FACTORY_FI);   // v0.11: Werkseinstellung, gleich wie in den Modulen
+    static_assert(FACTORY_FI + 3 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 static void crsfLoop() {
@@ -471,6 +477,7 @@ static void webBegin() {
     webServer.on("/api/test",    HTTP_POST, handleTest);
     webServer.on("/api/restart", HTTP_POST, [] { sendOk(); g_restart = true; });
     webCommonRegister(webServer, nvsSave);   // /api/otaupdate, /rc_common.js
+    rcFactoryRegister(webServer);            // v0.11: /api/factory, Werkseinstellung + Rueckholen
     webServer.begin();
     if (rc.wifiAlways) apOn();
 }
@@ -479,6 +486,7 @@ static void webBegin() {
 void setup() {
     Serial.begin(115200);
     nvsLoad();
+    rcFactoryBegin(FACTORY_CFG);   // v0.11
 
     for (int i = 0; i < 2; i++) {
         pinMode(SENS_TAKT[i], OUTPUT);
@@ -502,6 +510,7 @@ void setup() {
 }
 
 void loop() {
+    rcFactoryLoop();   // v0.11: Werkseinstellung/Rueckholen, startet danach neu
     bootButtonCheck();
     crsfLoop();
     measureLoop();
