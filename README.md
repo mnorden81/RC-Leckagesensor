@@ -95,10 +95,10 @@ Spannungen stehen in der WebUI unter Übersicht neben dem Fühler. Ein paar Trop
 
 **Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
 
-Grundlage ist eine unveränderte Kopie von RC_Common 1.6.0 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
+Grundlage ist eine unveränderte Kopie von RC_Common 1.7.0 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
 
 ## Stand
 
-Firmware v0.10 kompiliert (CI), noch nicht auf Hardware getestet. Die Fühler-Schaltung ist noch nicht aufgebaut.
+Firmware v0.11 kompiliert (CI), noch nicht auf Hardware getestet. Die Fühler-Schaltung ist noch nicht aufgebaut.
 
 Autor: PiperPilot
