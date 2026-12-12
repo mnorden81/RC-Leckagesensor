@@ -63,16 +63,24 @@ In Lua oder WebUI **„Fühlertyp: Modul S8050“** wählen, die Firmware dreht 
 
 **Ohne VCC (Fühlertyp „Ohne VCC (int. Pull-up)“).** Nur Signal und GND, VCC des Fühlers bleibt frei. Zum Messen schaltet der ESP32 kurz seinen internen Pull-up (ca. 45 kΩ) ein, liest den Pin digital (LOW = nass) und zieht ihn danach auf LOW, damit der Fühler spannungslos ist. Die Spannung wird zur Info mitgemessen (WebUI). Weniger empfindlich als mit Takt-GPIO, weil 45 kΩ statt 1 MΩ: das Wasser muss zwischen den Bahnen unter etwa 15 kΩ haben. Für den Grove: Gelb (SIG) an den Mess-GPIO, Schwarz an GND, Rot und Weiß frei.
 
-### Ziel: Fühler am UART-Port der Module
+### Fühler am UART-Port der Module (Port-Rolle „Leck“)
 
-Später soll der Fühler an einem freien UART-Port der bestehenden Module hängen (neue Port-Rolle „Leckagesensor“ neben CRSF, S.Port und GPS, Telemetrie wie hier) und im Forum vorgestellt werden. Der +5V-Pin des Ports bleibt dabei **immer frei**.
+Seit RC_Common 1.8.0 kann jeder freie UART-Port der PiperPilot-Module einen Wasserfühler auswerten: Port-Rolle **„Leck“** wählen, neu starten, fertig. Ein eigenes Modul ist dafür nicht nötig.
 
-| Variante | Fühler-Pin → Port-Pin | Empfindlichkeit |
+**Ausführlicher Bauplan mit beiden Varianten, Pin-Tabelle je Modul, Einbau und Fehlersuche:** [docs/bauplan.html](docs/bauplan.html) ([im Browser öffnen](https://raw.githack.com/mnorden81/RC-Leckagesensor/main/docs/bauplan.html))
+
+![Testaufbau: Multiswitch S3 mit Grove Water Sensor an UART C](docs/bilder/testaufbau-multiswitch-s3.jpg)
+
+*Erster Test am Multiswitch S3, UART C. Auf dem Foto steckt Rot noch auf +5V, das ist falsch: Rot gehört an TX oder bleibt frei.*
+
+| Variante | Grove-Ader → Port-Pin | Empfindlichkeit |
 |---|---|---|
-| A: ohne VCC (bevorzugt) | SIG → RX, GND → GND, VCC frei | interner Pull-up ca. 45 kΩ, nur nass/trocken |
-| B: TX als Versorgung | VCC → TX, SIG → RX, GND → GND | Grove 1 MΩ, sehr empfindlich |
+| A: TX als VCC (empfohlen) | gelb → RX, rot → TX, schwarz → GND | Grove 1 MΩ, erkennt auch sehr sauberes Wasser |
+| B: Ohne VCC | gelb → RX, schwarz → GND, rot frei | interner Pull-up ca. 45 kΩ, reicht für Bilge-, Teich- und Salzwasser |
 
-RX-Pins mit ADC (Prozentwert möglich): Sound Mini S3 Port B (7) und C (5), Multiswitch S3 UART C (1). Ohne ADC (nur nass/trocken): Multiswitch-Sound S3 UART B/C (40/42), Multiswitch S3 UART B (12, ADC2 bei WLAN gesperrt), Multiswitch C3 UART B (8). Für Variante A reicht nass/trocken.
+Der **+5V-Pin des Ports bleibt immer frei**, weiß wird nicht gebraucht. Einstellungen in Lua und WebUI: Versorgung, Alarm nach 1–30 s, Schwelle 1,0–3,0 V (nur RX-Pins mit ADC, sonst digital), Telemetrie-ID (Werkseinstellung 5), Test-Alarm 10 s. Telemetrie als CRSF-Temperatur, Wert 1 = Alarm (0/100).
+
+Ab Version: Multiswitch S3/C3 v5.11, Multiswitch-Sound v1.23, Sound Mini v0.21, Sound-Basis v7.32 (V3), CRSF-Router S3 v0.4.5. Auf Hardware getestet: Multiswitch S3 (trocken ca. 3,15 V, nass 0,7–1,9 V, Alarm in beiden Varianten).
 
 ### Test am C3 (Stand 07.12.2026)
 

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bauplan Leckagesensor am UART-Port</title>
+<style>
+:root{--bg:#f4f6f7;--p:#fff;--ink:#17222a;--mut:#5a6973;--line:#d3dbe0;--acc:#0d6f8c;--bad:#b3261e;--ok:#2e7d32;--warn:#a86400}
+@media (prefers-color-scheme:dark){:root{--bg:#10171b;--p:#182126;--ink:#e2e9ed;--mut:#93a3ad;--line:#2b3940;--acc:#4fb3d1;--bad:#f28b82;--ok:#81c784;--warn:#f0b05a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:36px 0 10px;border-bottom:2px solid var(--line);padding-bottom:4px}h3{font-size:17px;margin:22px 0 6px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--p);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.warn{border-left:5px solid var(--bad)}.tip{border-left:5px solid var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:8px 0}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+svg{width:100%;height:auto;background:var(--p);border:1px solid var(--line);border-radius:8px}
+svg text{font:13px system-ui,sans-serif;fill:var(--ink)}
+ol li,ul li{margin:4px 0}
+code{background:var(--bg);padding:1px 4px;border-radius:4px}
+.tag{display:inline-block;font-size:12px;border-radius:10px;padding:1px 8px;color:#fff;background:var(--acc)}
+</style>
+</head>
+<body><main>
+<h1>Bauplan: Leckagesensor am UART-Port</h1>
+<p class="mut">PiperPilot-Module, Port-Rolle „Leck“ (RC_Common 1.8.0). Stand 12.12.2026</p>
+
+<div class="card tip"><b>Kurz:</b> Ein Wasserfühler (z. B. Seeed Grove Water Sensor) kommt mit drei Adern an einen freien UART-Port eines Moduls. Port-Rolle auf „Leck“ stellen, neu starten. Läuft Wasser in die Bilge, meldet das Modul nach einer einstellbaren Zeit einen Alarm an den Sender (Telemetrie als Temperatur-Sensor, Wert 100 = Alarm).</div>
+
+<h2>1. Teile</h2>
+<table>
+<tr><th>Teil</th><th>Anzahl</th><th>Hinweis</th></tr>
+<tr><td>Seeed Grove Water Sensor (101020018)</td><td>1</td><td>Kammfühler mit 1 MΩ Pull-up auf der Platine, Kabel gelb/weiß/rot/schwarz</td></tr>
+<tr><td>Grove-Kabel auf JST-Stecker des Moduls (oder Grove-Kabel umpinnen)</td><td>1</td><td>Länge bis zur tiefsten Stelle im Rumpf; weiße Ader wird nicht gebraucht</td></tr>
+<tr><td>PiperPilot-Modul mit freiem UART-Port</td><td>1</td><td>Multiswitch S3/C3, Multiswitch-Sound, Sound Mini S3/C3, Sound-Basis V3, CRSF-Router S3</td></tr>
+<tr><td>Schutzlack oder Heißkleber, doppelseitiges Klebeband</td><td>–</td><td>Stecker und Bauteile des Fühlers schützen, Fühler festkleben</td></tr>
+</table>
+<p class="mut">Andere Fühler gehen auch: ein Eigenbau-Kamm auf Lochraster (zwei verzahnte Bahnen, Abstand 1–2 mm) wird wie die Variante „Ohne VCC“ angeschlossen.</p>
+
+<h2>2. Zwei Anschluss-Varianten</h2>
+<div class="card warn"><b>Wichtig:</b> Der <b>+5V-Pin des Ports</b> kommt <b>nie</b> an den Fühler. Der ESP32 verträgt am RX-Pin nur 3,3 V. Mit 5 V am Fühler misst das Modul zwar, aber der Eingang wird überlastet.</div>
+
+<div class="two">
+<div class="card">
+<h3>A: TX als VCC <span class="tag">empfohlen</span></h3>
+<svg viewBox="0 0 380 220" role="img" aria-label="Variante TX als VCC">
+<rect x="10" y="30" width="120" height="160" rx="8" fill="none" stroke="#0d6f8c" stroke-width="2"/>
+<text x="22" y="52">Modul, UART-Port</text>
+<text x="22" y="88">RX</text><text x="22" y="118">TX</text><text x="22" y="148">+5V</text><text x="22" y="178">GND</text>
+<rect x="250" y="30" width="120" height="160" rx="8" fill="none" stroke="#555" stroke-width="2"/>
+<text x="262" y="52">Grove-Fühler</text>
+<text x="300" y="88">SIG</text><text x="300" y="118">VCC</text><text x="300" y="148">NC</text><text x="300" y="178">GND</text>
+<line x1="60" y1="84" x2="295" y2="84" stroke="#e0b000" stroke-width="4"/><text x="150" y="78">gelb</text>
+<line x1="60" y1="114" x2="295" y2="114" stroke="#d00000" stroke-width="4"/><text x="150" y="108">rot</text>
+<line x1="60" y1="174" x2="295" y2="174" stroke="#111" stroke-width="4"/><text x="150" y="168">schwarz</text>
+<text x="150" y="146" style="fill:#b3261e">+5V frei!</text>
+</svg>
+<ul>
+<li>gelb (SIG) → <b>RX</b></li><li>rot (VCC) → <b>TX</b></li><li>schwarz (GND) → <b>GND</b></li><li>weiß und +5V frei</li>
+</ul>
+<p>TX liefert 3,3 V an den 1 MΩ Pull-up des Grove. Das Modul schaltet TX zum Messen kurz ein und danach wieder ab, der Fühler liegt die meiste Zeit spannungslos (wenig Korrosion). <b>Sehr empfindlich</b>: erkennt Wasser bis etwa 3 MΩ zwischen den Bahnen, also auch sehr sauberes Wasser.</p>
+<p>Einstellung: <b>Versorgung „TX als VCC“</b>.</p>
+</div>
+<div class="card">
+<h3>B: Ohne VCC</h3>
+<svg viewBox="0 0 380 220" role="img" aria-label="Variante Ohne VCC">
+<rect x="10" y="30" width="120" height="160" rx="8" fill="none" stroke="#0d6f8c" stroke-width="2"/>
+<text x="22" y="52">Modul, UART-Port</text>
+<text x="22" y="88">RX</text><text x="22" y="118">TX</text><text x="22" y="148">+5V</text><text x="22" y="178">GND</text>
+<rect x="250" y="30" width="120" height="160" rx="8" fill="none" stroke="#555" stroke-width="2"/>
+<text x="262" y="52">Grove-Fühler</text>
+<text x="300" y="88">SIG</text><text x="300" y="118">VCC</text><text x="300" y="148">NC</text><text x="300" y="178">GND</text>
+<line x1="60" y1="84" x2="295" y2="84" stroke="#e0b000" stroke-width="4"/><text x="150" y="78">gelb</text>
+<line x1="60" y1="174" x2="295" y2="174" stroke="#111" stroke-width="4"/><text x="150" y="168">schwarz</text>
+<text x="150" y="122">TX, rot, +5V frei</text>
+</svg>
+<ul>
+<li>gelb (SIG) → <b>RX</b></li><li>schwarz (GND) → <b>GND</b></li><li>rot, weiß, TX und +5V frei</li>
+</ul>
+<p>Das Modul schaltet zum Messen seinen internen Pull-up (ca. 45 kΩ) am RX-Pin ein. Nur zwei Adern, der TX-Pin bleibt unbenutzt. <b>Weniger empfindlich</b>: Wasser muss unter etwa 140 kΩ haben. Für Salz-, Teich- und Bilgewasser reicht das, sehr sauberes Leitungswasser kann knapp werden.</p>
+<p>Einstellung: <b>Versorgung „Ohne VCC“</b>.</p>
+</div>
+</div>
+
+<h3>Messwerte aus dem Test (Multiswitch S3, UART C, Grove)</h3>
+<table>
+<tr><th>Zustand</th><th>Spannung am RX</th><th>Ergebnis</th></tr>
+<tr><td>trocken</td><td>ca. 3,15 V</td><td>trocken</td></tr>
+<tr><td>nass, TX als VCC (Sprudelwasser)</td><td>ca. 0,7 V</td><td>Alarm</td></tr>
+<tr><td>nass, Ohne VCC (Sprudelwasser)</td><td>0,85–1,9 V</td><td>Alarm mit Schwelle 2,5 V</td></tr>
+</table>
+<p class="mut">Gemessen noch mit Rot auf +5V (siehe Foto unten). Mit der richtigen Verdrahtung können die Werte etwas anders ausfallen; die Schwelle 2,5 V lässt viel Abstand zu „trocken“.</p>
+
+<h2>3. Welcher Port an welchem Modul</h2>
+<p>RX-Pins mit ADC messen die Spannung und nutzen die Schwelle (1,0–3,0 V). Ohne ADC entscheidet der Logikpegel (unter etwa 1 V = nass). Mit „TX als VCC“ reicht auch der Logikpegel gut.</p>
+<table>
+<tr><th>Modul</th><th>Port</th><th>RX (gelb)</th><th>TX (rot, nur Variante A)</th><th>Schwelle</th><th>Ab Version</th></tr>
+<tr><td>Multiswitch S3</td><td>UART C <b>(empfohlen)</b></td><td>GPIO 1</td><td>GPIO 2</td><td>ADC</td><td rowspan="2">v5.11</td></tr>
+<tr><td></td><td>UART B</td><td>GPIO 12</td><td>GPIO 13</td><td>digital</td></tr>
+<tr><td>Multiswitch C3</td><td>UART B</td><td>GPIO 8 (Onboard-LED)</td><td>GPIO 10</td><td>digital</td><td>v5.11</td></tr>
+<tr><td>Multiswitch-Sound S3</td><td>UART B (J5) / C (J6)</td><td>GPIO 40 / 42</td><td>GPIO 39 / 41</td><td>digital</td><td>v1.23</td></tr>
+<tr><td>RC-Sound-SD (S3-Zero)</td><td>UART B / C</td><td>GPIO 7 / 5</td><td>GPIO 8 / 6</td><td>ADC</td><td>v1.23</td></tr>
+<tr><td>Sound Mini S3</td><td>Port B / Port C</td><td>GPIO 7 / 5</td><td>GPIO 8 / 6</td><td>ADC</td><td>v0.21</td></tr>
+<tr><td>Sound Mini C3</td><td>Port B</td><td>GPIO 5</td><td>GPIO 6</td><td>digital</td><td>v0.21</td></tr>
+<tr><td>Sound-Basis (nur V3)</td><td>Port B</td><td>GPIO 32</td><td>GPIO 33</td><td>ADC</td><td>v7.32</td></tr>
+<tr><td>CRSF-Router S3</td><td>Port B <b>(empfohlen)</b> / Port C</td><td>GPIO 5 / 7</td><td>GPIO 6 / 8</td><td>ADC</td><td>v0.4.5</td></tr>
+</table>
+<p class="mut">Multiswitch Basis/TXRX (klassischer ESP32) hat keinen freien Port. Pro Modul geht ein Leckagesensor; wer zwei Stellen überwachen will, nimmt ein zweites Modul oder das eigenständige Leckagesensor-Modul aus diesem Repository.</p>
+
+<h2>4. Aufbau Schritt für Schritt</h2>
+<ol>
+<li><b>Firmware</b> auf den Stand aus Abschnitt 3 bringen (WebUI → Firmware-Update, normale <code>.bin</code>, nicht die merged-Datei).</li>
+<li><b>Kabel vorbereiten.</b> Am Modul-Ende einen passenden JST-Stecker anschlagen. Belegung nach Variante A oder B. Die Reihenfolge am Modul-Stecker steht auf der Platine (z. B. Multiswitch S3: „RX TX + −“). Den Pin für +5V leer lassen.</li>
+<li><b>Durchgang prüfen</b> (Multimeter): gelb ↔ RX, schwarz ↔ GND, bei Variante A rot ↔ TX. Zwischen rot und +5V darf keine Verbindung sein.</li>
+<li><b>Fühler vorbereiten.</b> Grove-Stecker und den kleinen Widerstand auf der Fühlerplatine mit Schutzlack oder Heißkleber abdecken. Die Kammfläche bleibt blank.</li>
+<li><b>Einstecken</b>, Modul einschalten.</li>
+<li><b>Port-Rolle „Leck“</b> wählen: WebUI (Port-Karte) oder Lua am Sender (Ordner Einstellungen bzw. Ports). <b>Neustart</b>, erst danach läuft der Sensor. Vorher zeigt der Status „aus – Neustart nötig“.</li>
+<li><b>Einstellen</b> (wirkt sofort): Versorgung passend zur Verdrahtung, „Alarm nach“ 3 s, Schwelle 2,5 V, Telemetrie-ID 5.</li>
+<li><b>Trocken testen:</b> Status „trocken“, Spannung um 3,1 V (nur an ADC-Pins sichtbar).</li>
+<li><b>Nass testen:</b> ein paar Tropfen Wasser aus dem späteren Fahrgewässer auf den Kamm. Nach der eingestellten Zeit „LECK-ALARM“. Fühler danach abtrocknen.</li>
+<li><b>Sender:</b> Telemetrie → „Sensoren suchen“. Ein Temperatur-Sensor mit ID 5 erscheint (zwei Werte: 1 = Alarm 0/100, 2 = gerade nass 0/100). Umbenennen z. B. in „Leck“. Logikschalter „Leck &gt; 50“ mit Sprachansage („Wasser im Rumpf“) oder Vibration anlegen. Mit „Alarm testen“ (10 s) die Ansage prüfen.</li>
+</ol>
+
+<h2>5. Einbau im Rumpf</h2>
+<ul>
+<li>Fühler an die <b>tiefste Stelle</b> der Bilge, meist hinter dem Stevenrohr oder vor dem Ruderkoker. Kamm flach, die Bahnen nach unten bzw. zur Rumpfwand, 1–2 mm Luft zum Boden (doppelseitiges Klebeband als Abstandhalter).</li>
+<li>Kabel nicht durch Bilgewasser zum Modul führen, Stecker oben halten.</li>
+<li>Bei Booten mit Krängung (Segler): Fühler in die Mitte oder zwei Module mit je einem Fühler.</li>
+<li>„Alarm nach“ höher stellen (5–10 s), wenn Spritzwasser oder Schwappen bei Fahrt Fehlalarme auslöst.</li>
+<li>Nach jeder Fahrt Fühler trocknen lassen; Kalk und Algen mit einem Wattestäbchen und Spiritus entfernen.</li>
+</ul>
+
+<h2>6. Einstellungen im Überblick</h2>
+<table>
+<tr><th>Feld (Lua / WebUI)</th><th>Werte</th><th>Werkseinstellung</th></tr>
+<tr><td>Leck Versorgung</td><td>Ohne VCC / TX als VCC</td><td>Ohne VCC</td></tr>
+<tr><td>Leck Alarm nach</td><td>1–30 s</td><td>3 s</td></tr>
+<tr><td>Leck Schwelle</td><td>Digital, 1,0 / 1,5 / 2,0 / 2,5 / 3,0 V</td><td>2,5 V</td></tr>
+<tr><td>Leck Telemetrie ID</td><td>0–31</td><td>5</td></tr>
+<tr><td>Leck Status</td><td>trocken / nass / LECK-ALARM / TEST-ALARM</td><td>–</td></tr>
+<tr><td>Leck testen / Alarm testen</td><td>10 s Test-Alarm</td><td>–</td></tr>
+</table>
+<p class="mut">Die Lua-Felder erscheinen nur, wenn ein Port die Rolle „Leck“ hat. Haben mehrere Module einen Leckagesensor, jedem eine eigene Telemetrie-ID geben. Der CRSF-Router nutzt ID 0 für seine eigene Temperatur.</p>
+
+<h2>7. Fehlersuche</h2>
+<table>
+<tr><th>Anzeige</th><th>Ursache</th><th>Abhilfe</th></tr>
+<tr><td>WebUI „aus – Neustart nötig“, Lua „nach Neustart aktiv“</td><td>Rolle gewählt, aber noch nicht neu gestartet</td><td>Modul neu starten</td></tr>
+<tr><td>Nass, aber „trocken“</td><td>Wasser zu sauber für „Ohne VCC“, oder Schwelle „Digital“</td><td>Schwelle 2,5 oder 3,0 V (ADC-Pin), besser Variante A „TX als VCC“</td></tr>
+<tr><td>Trocken, aber Alarm</td><td>Feuchtigkeit, Schmutz oder Salzkruste auf dem Kamm; Versorgung falsch eingestellt</td><td>Fühler reinigen und trocknen; Einstellung „Versorgung“ zur Verdrahtung passend</td></tr>
+<tr><td>Spannung immer um 3,1 V, nie Alarm</td><td>gelb nicht an RX oder schwarz nicht an GND</td><td>Kabel durchmessen</td></tr>
+<tr><td>Kein Sensor im Sender</td><td>Telemetrie nicht gesucht, oder ID doppelt</td><td>„Sensoren suchen“, eigene ID je Modul</td></tr>
+</table>
+
+<h2>8. Testaufbau</h2>
+<img src="bilder/testaufbau-multiswitch-s3.jpg" alt="Multiswitch S3 mit Grove Water Sensor an UART C">
+<p class="mut">Erster Test am Multiswitch S3, UART C. Achtung: Auf diesem Foto steckt die rote Ader noch auf +5V. Richtig ist Rot an TX (Variante A) oder Rot frei (Variante B).</p>
+
+<p class="mut" style="margin-top:40px">Autor: PiperPilot</p>
+</main></body></html>
