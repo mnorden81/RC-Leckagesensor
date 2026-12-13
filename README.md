@@ -82,6 +82,10 @@ Der **+5V-Pin des Ports bleibt immer frei**, weiß wird nicht gebraucht. Einstel
 
 Ab Version: Multiswitch S3/C3 v5.11, Multiswitch-Sound v1.23, Sound Mini v0.21, Sound-Basis v7.32 (V3), CRSF-Router S3 v0.4.5. Auf Hardware getestet: Multiswitch S3 (trocken ca. 3,15 V, nass 0,7–1,9 V, Alarm in beiden Varianten).
 
+**Neu: Leck-Aktion am Ausgang (Multiswitch S3/C3 ab v5.12, Multiswitch-Sound ab v1.24).** Am Schaltmodul kann der Fühler nicht nur melden, sondern direkt Ausgänge schalten. Für jeden der 8 Ausgänge gibt es „Bei Leck-Alarm“: Keine Wirkung (Werkseinstellung), An (z. B. Lenzpumpe), Blinken langsam / schnell / Blitz (z. B. Warnlicht) oder Aus (z. B. Motor-Relais), bei An/Blinken mit eigenem PWM-Wert. Ein gemeinsamer **Nachlauf** (0–250 s, Werkseinstellung 30 s) lässt die Aktion nach dem Trocknen weiterlaufen. Die Leck-Aktion wirkt immer, auch ohne Funksignal, und hat Vorrang vor dem Failsafe. Einstellbar im Lua-Menü (Ordner Ausgänge bzw. UART B/C) und in der WebUI (Ausgang-Details, sichtbar sobald ein Port die Rolle „Leck“ hat). Der Fühler wirkt nur auf die Ausgänge des Moduls, an dem er hängt; ein anderes Modul lässt sich über einen Logikschalter am Sender („Leck > 50“) schalten.
+
+Tipp: Fehlen nach einem Update die Leck-Zeilen in der WebUI, hat der Browser noch eine alte Datei zwischengespeichert (alle Module haben 192.168.1.1): Seite mit **Strg+F5** neu laden.
+
 ### Test am C3 (Stand 07.12.2026)
 
 ESP32-C3 SuperMini mit dieser Firmware, CRSF an 20/21. Grove: Gelb → GPIO 3, Schwarz → GND, Rot frei. Fühlertyp „Ohne VCC (int. Pull-up)“. Zum Vergleich danach Rot → GPIO 4 und Fühlertyp „Grove 1M“ (Variante B).
