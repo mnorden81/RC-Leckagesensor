@@ -5,6 +5,12 @@ Leckagesensor für RC-Modellboote: zwei blanke Fühler an der tiefsten Stelle im
 **Schaltplan, Einbauskizze und Teileliste:** [docs/index.html](docs/index.html)
 (im Browser öffnen, z. B. über GitHub Pages aus dem Ordner `docs/`)
 
+## Firmware-Video
+
+[![Firmware-Video Teil 6: Leckagesensor und Werkzeuge (zum Abspielen anklicken)](https://github.com/mnorden81/RC-CRSF-Router-ESP32-S3/raw/main/docs/video/firmware/vorschau-teil6.jpg)](https://github.com/mnorden81/RC-CRSF-Router-ESP32-S3/blob/main/docs/video/firmware/PiperPilot_Firmware_Teil6_Leckagesensor_Werkzeuge.mp4)
+
+Teil 6 zeigt den Leckagesensor, die Sound-Aufbereitung und den Web-Flasher mit Sprecher (ca. 2 Minuten). Alle sechs Teile der Reihe „PiperPilot Firmware im Überblick“ liegen im Repo [RC-CRSF-Router-ESP32-S3](https://github.com/mnorden81/RC-CRSF-Router-ESP32-S3/tree/main/docs/video/firmware).
+
 ## Prinzip
 
 - Ein **Takt-GPIO** speist einmal pro Sekunde für ca. 50 ms über **R1 = 100 kΩ** den Messknoten.
