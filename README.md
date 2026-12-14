@@ -2,6 +2,8 @@
 
 Leckagesensor für RC-Modellboote: zwei blanke Fühler an der tiefsten Stelle im Rumpf (Bilge) melden Wasser an einen ESP32.
 
+**Empfohlener Fühler:** Seeed Grove Water Sensor (Art.-Nr. 101020018), ca. 20 × 40 mm, fertiges Kabel mit Grove-Stecker ([Seeed Wiki](https://wiki.seeedstudio.com/Grove-Water_Sensor/)). Er funktioniert am eigenen Leckagesensor-Modul und an jedem freien UART-Port der PiperPilot-Module (Port-Rolle „Leck“, siehe unten).
+
 **Schaltplan, Einbauskizze und Teileliste:** [docs/index.html](docs/index.html)
 (im Browser öffnen, z. B. über GitHub Pages aus dem Ordner `docs/`)
 
@@ -46,7 +48,7 @@ Separates Sensormodul mit ESP32-C3 SuperMini oder ESP32-S3-Zero, Sketch in `firm
 
 Je Fühler: 100 kΩ vom Takt-GPIO zum Knoten, 100 nF vom Knoten nach GND, 1 kΩ (optional) vom Knoten zum Mess-GPIO, Fühler A am Knoten, Fühler B an GND. Der Alarmausgang liefert nur wenige mA: Summer oder Lampe über einen Transistor (z. B. BC337 mit 1 kΩ an der Basis) schalten.
 
-**Fertiger Fühler: Seeed Grove Water Sensor (101020018).** 2 × 2 cm, Kammstruktur mit 1 MΩ Pull-up auf der Platine. Seeed gibt 5 V an, er läuft aber genauso an 3,3 V. **Nie an 5 V anschließen**, sonst liegt der Ausgang trocken auf 5 V und schadet dem ESP32. Anschluss ohne eigenen 100 kΩ:
+**Fertiger Fühler: Seeed Grove Water Sensor (101020018).** Ca. 20 × 40 mm, Kammstruktur mit 1 MΩ Pull-up auf der Platine. Seeed gibt 5 V an, er läuft aber genauso an 3,3 V. **Nie an 5 V anschließen**, sonst liegt der Ausgang trocken auf 5 V und schadet dem ESP32. Anschluss ohne eigenen 100 kΩ:
 
 | Grove-Kabel | an |
 |---|---|
@@ -78,6 +80,12 @@ Seit RC_Common 1.8.0 kann jeder freie UART-Port der PiperPilot-Module einen Wass
 ![Testaufbau: Multiswitch S3 mit Grove Water Sensor an UART C](docs/bilder/testaufbau-multiswitch-s3.jpg)
 
 *Erster Test am Multiswitch S3, UART C. Auf dem Foto steckt Rot noch auf +5V, das ist falsch: Rot gehört an TX oder bleibt frei.*
+
+**Fühler:** Seeed Grove Water Sensor (Art.-Nr. 101020018), ca. 20 × 40 mm, Kammstruktur mit 1 MΩ Pull-up auf der Platine, Kabel mit vier Adern: gelb = SIG, weiß = NC (frei), rot = VCC, schwarz = GND. Bezug z. B. über Seeed oder Elektronik-Händler, Infos im [Seeed Wiki](https://wiki.seeedstudio.com/Grove-Water_Sensor/).
+
+![Grove Water Sensor, passend zum Rumpf schräg gekürzt](docs/bilder/grove-water-sensor-gekuerzt.jpg)
+
+*Den Fühler kann man passend zur Einbausituation im Rumpf zuschneiden, hier unten schräg gekürzt. Die Kammbahnen bleiben ganz; die Schnittkante entgraten, mit Isopropanol reinigen und mit Lack versiegeln, sonst kann sie einen Fehlalarm auslösen.*
 
 | Variante | Grove-Ader → Port-Pin | Empfindlichkeit |
 |---|---|---|
