@@ -2,6 +2,10 @@
 
 Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
 
+## v0.12 (18.12.2026, RC_Common 1.8.1)
+- **RC_Common von 1.7.0 auf 1.8.1 angehoben**, gleicher Stand wie Multiswitch, Multiswitch-Sound, Sound Mini und CRSF-Router S3. Damit hat auch der Leckagesensor die Längenprüfung im Lua-Puffer (512 Byte statt 256, INFO-Felder auf 64 Byte begrenzt). Die übrigen Neuerungen aus 1.8.0/1.8.1 (UART-Rolle „Leck“ für die anderen Module) betreffen diese Firmware nicht.
+- Sonst keine Änderung. Noch nicht auf Hardware getestet.
+
 ## v0.11 (09.12.2026, RC_Common 1.7.0)
 - **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Löscht den NVS-Bereich `leck` und startet neu. Vorher legt das Modul eine Rückhol-Kopie an, „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
 - Auslöser: WebUI „WLAN & System“, Karte „Werkseinstellung“; Lua-Ordner „Werkseinstellung“ (Felder 18–21, „Sicher?“ und innerhalb von 10 s „JA, jetzt“); BOOT-Taste 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauerlicht, über 15 s = Abbruch).
