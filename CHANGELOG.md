@@ -2,6 +2,10 @@
 
 Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
 
+## v0.15 (RC_Common 1.10.1)
+- **Aufgeräumt (RC_Common 1.10.1), keine neue Funktion:** In der CRSF-Bibliothek rund 300 Zeilen ungenutzter Code und auskommentierte Debug-Ausgaben entfernt. Die S.Port-Datei heißt jetzt `sport_bus` statt `sport_lipo`, weil sie seit 1.9.0 den ganzen Bus abfragt.
+- Noch nicht auf Hardware getestet.
+
 ## v0.14 (RC_Common 1.10.0)
 - RC_Common 1.10.0: Nur der Funk-Teil der Module ist neu (Bündel, ELRS-Link-Status, Selbstheilung). Der Leckagesensor nutzt keinen Funk, hier ändert sich nichts außer der Versionsnummer.
 
