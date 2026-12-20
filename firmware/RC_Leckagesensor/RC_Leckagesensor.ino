@@ -27,7 +27,7 @@
 #include "src/RC_Common/factory_reset.h"   // v0.11: Werkseinstellung
 
 // Version als Zahl (10 = v0.10), geht auch als CRSF "Parameter Version" raus
-static constexpr int Version = 13;
+static constexpr int Version = 14;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;

@@ -2,6 +2,9 @@
 
 Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
 
+## v0.14 (RC_Common 1.10.0)
+- RC_Common 1.10.0: Nur der Funk-Teil der Module ist neu (Bündel, ELRS-Link-Status, Selbstheilung). Der Leckagesensor nutzt keinen Funk, hier ändert sich nichts außer der Versionsnummer.
+
 ## v0.13 (18.12.2026, RC_Common 1.9.3)
 - **RC_Common auf 1.9.3**, gleicher Stand wie alle anderen Module. Für den Leckagesensor wirkt davon nur der Fix im Lua-Menü (CRSF_ESP32 1.2.3): Ordner werden in Chunks gesendet, ein großer Ordner passte sonst nicht ins 64-Byte-Paket (in der Sound-Basis führte das zur Neustart-Schleife beim Laden des Lua). Der neue S.Port-Teil betrifft diese Firmware nicht.
 - Sonst keine Änderung. Noch nicht auf Hardware getestet.
