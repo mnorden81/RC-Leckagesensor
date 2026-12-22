@@ -25,9 +25,10 @@
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/web_common.h"
 #include "src/RC_Common/factory_reset.h"   // v0.11: Werkseinstellung
+#include "src/RC_Common/wifi_ap.h"   // RC_Common 1.10.2: DHCP ohne Router, Seite mit Zeitlimit
 
 // Version als Zahl (10 = v0.10), geht auch als CRSF "Parameter Version" raus
-static constexpr int Version = 15;
+static constexpr int Version = 16;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;
@@ -243,6 +244,7 @@ static void apOn() {
     if (!ip.fromString(rc.ip)) ip.fromString("192.168.1.1");
     WiFi.softAPConfig(ip, ip, mask);
     WiFi.softAP(rc.ssid, rc.pass);
+    rcApDhcpOhneRouter();   // RC_Common 1.10.2: Windows trennt sonst nach einigen Minuten
     g_apActive = true;
     Serial.printf("WLAN an: %s, http://%s\n", rc.ssid, WiFi.softAPIP().toString().c_str());
 }
@@ -470,7 +472,7 @@ static void handleTest() {
 
 static void webBegin() {
     WiFi.mode(WIFI_AP);   // Treiber anlegen, bevor der Server startet (AP noch aus)
-    webServer.on("/", HTTP_GET, [] { webServer.send_P(200, "text/html", WEBUI_HTML); });
+    webServer.on("/", HTTP_GET, [] { rcSendPage(webServer, "text/html", (const uint8_t*)WEBUI_HTML, strlen(WEBUI_HTML)); });   // RC_Common 1.10.2: 3 s Zeitlimit
     webServer.on("/api/status",  HTTP_GET,  handleStatus);
     webServer.on("/api/config",  HTTP_GET,  handleConfig);
     webServer.on("/api/config",  HTTP_POST, handleConfig);
