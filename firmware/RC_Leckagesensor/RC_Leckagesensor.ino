@@ -28,7 +28,7 @@
 #include "src/RC_Common/wifi_ap.h"   // RC_Common 1.10.2: DHCP ohne Router, Seite mit Zeitlimit
 
 // Version als Zahl (10 = v0.10), geht auch als CRSF "Parameter Version" raus
-static constexpr int Version = 16;
+static constexpr int Version = 17;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;
@@ -471,7 +471,12 @@ static void handleTest() {
 }
 
 static void webBegin() {
-    WiFi.mode(WIFI_AP);   // Treiber anlegen, bevor der Server startet (AP noch aus)
+    // Treiber anlegen, bevor der Server startet. v0.17: im STA-Modus (ohne
+    // Anmelden, sendet nichts). Vorher WiFi.mode(WIFI_AP): das startete den
+    // im ESP32 gespeicherten Zugang sofort sichtbar, auch bei "Dauerhaft an"
+    // = aus. Den AP schaltet jetzt nur apOn() ein.
+    WiFi.setSleep(false);
+    WiFi.mode(WIFI_STA);
     webServer.on("/", HTTP_GET, [] { rcSendPage(webServer, "text/html", (const uint8_t*)WEBUI_HTML, strlen(WEBUI_HTML)); });   // RC_Common 1.10.2: 3 s Zeitlimit
     webServer.on("/api/status",  HTTP_GET,  handleStatus);
     webServer.on("/api/config",  HTTP_GET,  handleConfig);
