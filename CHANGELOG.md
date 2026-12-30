@@ -2,6 +2,13 @@
 
 Neueste Version oben. Ein Push auf main mit neuer Version legt automatisch ein Release an.
 
+## v0.18 (RC_Common 1.15.0)
+- **Neustart einheitlich mit allen Modulen (RC_Common 1.15.0, vorher 1.10.2).** Die Taste „Neustart“ speichert jetzt vorher und startet 0,5 s nach der Antwort neu, die Seite wartet, bis das Modul wieder antwortet, und lädt dann neu. Neues Lua-Feld „Neustart“ (Nein/Jetzt, ID 22). Firmware-Update und Werkseinstellung starten über denselben Ablauf neu.
+- **WLAN bleibt nach einem Neustart an.** War das WLAN vor dem Neustart an (auch nur per BOOT-Taste oder Auto-WLAN), ist es danach sofort wieder an. Vorher war es nach „Neustart“ oder einem Update aus, solange ein RC-Signal anlag. Nach Strom aus gilt wie bisher „Dauerhaft an“.
+- RC_Common auf denselben Stand wie die anderen Module gebracht (1.15.0). Der Leckagesensor nutzt davon nur CRSF, Lua, LED, WLAN, OTA und Werkseinstellung, die Fühlermessung bleibt im Sketch unverändert.
+- **WLAN-Werkseinstellung wie bei allen Modulen:** „Dauerhaft an“ ein, Auto-WLAN ohne RC-Signal aus (bisher ein). Gilt für neue Module und nach einer Werkseinstellung, gespeicherte Einstellungen bleiben.
+- Noch nicht auf Hardware getestet.
+
 ## v0.17 (RC_Common 1.10.2)
 - **WLAN war nach dem Start immer sichtbar, auch bei „Dauerhaft an“ = aus.** Beim Start bereitete die Firmware das WLAN im AP-Betrieb vor, damit der Webserver nicht abstürzt. Dabei startete der ESP32 aber sofort den zuletzt gespeicherten Zugang. Jetzt wird das WLAN beim Start nur im Empfangsbetrieb (STA, sendet nichts) vorbereitet. Der Zugang erscheint erst, wenn das WLAN wirklich eingeschaltet wird („Dauerhaft an“, Lua, BOOT-Taste oder Auto-WLAN bei Signalverlust). Gleicher Fehler wie Multiswitch v5.23.
 - Noch nicht auf Hardware getestet.

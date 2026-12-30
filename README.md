@@ -119,7 +119,7 @@ Spannungen stehen in der WebUI unter Übersicht neben dem Fühler. Ein paar Trop
 
 **Vor Ort:** LED rot blinkend (C3: Dauerlicht) bei Alarm, sonst das gemeinsame Schema der PiperPilot-Module (grün langsam = RC-Signal OK). Alarmausgang wahlweise Aus, Dauer oder Blinken.
 
-**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an; Auto-WLAN ohne RC-Signal nach 60 s. Lua und WebUI: Status, Nässe beider Fühler, Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
+**Einstellungen:** Lua-Menü am Sender (Gerät „Leckagesensor@12“) oder Weboberfläche. WLAN „RC-Leckagesensor“, Passwort `12345678`, http://192.168.1.1. Ab Werk ist das WLAN dauerhaft an, Auto-WLAN ohne RC-Signal ist aus (einstellbar, 60 s). Lua und WebUI: Status, Nässe beider Fühler, Fühlertyp, Schwelle, Alarmzeit, Fühler 2, Alarmausgang, Alarm 10 s testen, Moduladresse (Werkseinstellung 12), Telemetrie ID, WLAN. WebUI zusätzlich Export/Import und Firmware-Update.
 
 Grundlage ist eine unveränderte Kopie von RC_Common 1.9.3 (`src/RC_Common/`, CI prüft `MANIFEST.sha256`).
 

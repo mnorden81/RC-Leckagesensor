@@ -6,6 +6,7 @@
 #include <Update.h>
 #include <esp_ota_ops.h>
 #include "leak_sensor.h"
+#include "rc_restart.h"
 
 static WebServer* otaServer = nullptr;
 static void (*otaBeforeRestart)() = nullptr;
@@ -62,8 +63,8 @@ static void otaDone() {
     otaServer->send(200, "application/json", "{\"ok\":true,\"size\":" + String(otaBytes) + "}");
     otaServer->client().flush();
     if (otaBeforeRestart) otaBeforeRestart();
-    delay(500);
-    ESP.restart();
+    delay(400);
+    rcRestartNow();   // 1.15.0: speichern, leise, WLAN bleibt an (rc_restart.h)
 }
 
 // ── Gemeinsames JavaScript ───────────────────────────────────────────────
@@ -180,7 +181,7 @@ function rcOtaUpload(file,statusEl,fileInput,onDone,before,o){
     var lost=setTimeout(function(){if(rcOtaBusy)rcOtaLock(true,'Keine Antwort mehr. Neu mit dem WLAN des Moduls verbinden und die Seite neu laden.',true);},120000);
     rcOtaSend(file,st,function(ok,err){
       clearTimeout(lost);
-      if(ok){rcOtaLock(true,'Update erfolgreich. Das Modul startet neu, die Seite lädt in 15 Sekunden neu.',true);setTimeout(function(){location.reload();},15000);}
+      if(ok){rcOtaLock(true,'Update erfolgreich. Das Modul startet neu, die Seite lädt neu, sobald es wieder antwortet.',true);rcWaitBack(function(b){if(b)location.reload();else rcOtaLock(true,'Keine Antwort. Neu mit dem WLAN des Moduls verbinden und die Seite neu laden.',true);},60);}
       else if(err==='lost'){rcOtaLock(true,'Verbindung unterbrochen. Das Update war evtl. trotzdem erfolgreich: neu mit dem WLAN des Moduls verbinden und die Seite neu laden.',true);}
       else {rcOtaBusy=false;rcOtaLock(false);}
       if(onDone&&err!=='lost')onDone(ok,err);
@@ -248,6 +249,27 @@ function rcBackupFill(sel,files){
 // ['Ausgaenge ...',...], keep:'Platine, Flash-Backups', btn:'Klasse rot',
 // btn2:'Klasse normal', pass:'WLAN-Passwort nach dem Reset' (Vorgabe 123456789)}.
 // Holt den Zustand von /api/factory.
+// 1.15.0: Neustart (rc_restart.h). rcWaitBack(cb,maxS) fragt ab 2,5 s jede
+// Sekunde /rc_common.js ab und ruft cb(true), sobald das Modul wieder
+// antwortet, oder cb(false) nach maxS Sekunden. rcRestart(msgEl,url) schickt
+// POST /api/restart (bzw. url), zeigt die Wartezeit in msgEl (Element oder
+// id) und laedt die Seite neu, sobald das Modul wieder da ist.
+function rcWaitBack(cb,maxS){
+  var t0=Date.now();maxS=maxS||45;
+  function next(){if(Date.now()-t0>maxS*1000)cb(false);else setTimeout(poll,1000);}
+  function poll(){var x=new XMLHttpRequest();x.open('GET','/rc_common.js?w='+Date.now(),true);x._rcOta=true;x.timeout=1500;
+    x.onload=function(){if(x.status===200)cb(true);else next();};x.onerror=x.ontimeout=next;x.send();}
+  setTimeout(poll,2500);
+}
+function rcRestart(msgEl,url){
+  var m=typeof msgEl==='string'?document.getElementById(msgEl):msgEl,s=0;
+  function say(t,c){if(m){m.textContent=t;m.style.color=c||'';}}
+  var x=new XMLHttpRequest();x.open('POST',url||'/api/restart',true);x.send();
+  say('Neustart …');
+  var iv=setInterval(function(){s++;say('Neustart … '+s+' s');},1000);
+  rcWaitBack(function(ok){clearInterval(iv);if(ok){say('Wieder da, Seite lädt neu …');location.reload();}
+    else say('Keine Antwort. Mit dem WLAN des Moduls neu verbinden und die Seite neu laden.','#e8251a');},45);
+}
 function rcFactoryCard(el,o){
   o=o||{};var b1=o.btn||'btn btn-danger',b2=o.btn2||'btn';
   function h(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -283,38 +305,46 @@ function rcFactoryCard(el,o){
 // einer Zeile' (Vorgabe row), lbl:'Klasse der Beschriftung', btn:'Knopf-
 // Klasse', post:function(obj){...} speichert obj (leak_mode/leak_sec/
 // leak_tid/leak_thr bzw. leak_test:1)}.
+// 1.13.0: o.pre = Schluessel-Vorsilbe ('leak_' Platz 0, 'leak2_' Platz 1),
+// o.title = Anfang der Beschriftungen (Vorgabe 'Leck', z. B. 'Leck Port C').
 // Zeilen: <div class=row><label>..</label><select|span|button></div>.
 function rcLeakRows(el,o){
-  o=o||{};el._leak=o;var R=o.row||'row',B=o.btn||'btn',L=o.lbl?' class="'+o.lbl+'"':'';
+  o=o||{};o.pre=o.pre||'leak_';el._leak=o;var R=o.row||'row',B=o.btn||'btn',L=o.lbl?' class="'+o.lbl+'"':'',T=o.title||'Leck';
   function row(t,h){return '<div class="'+R+'"><label'+L+'>'+t+'</label>'+h+'</div>';}
-  el.innerHTML=row('Leck Versorgung','<select data-l="mode"></select>')+
-    row('Leck Alarm nach (s)','<select data-l="sec"></select>')+
-    row('Leck Schwelle','<select data-l="thr"></select>')+
-    row('Leck Telemetrie ID','<select data-l="tid"></select>')+
-    row('Leck Status','<span data-l="st">-</span>')+
+  el.innerHTML=row(T+' Versorgung','<select data-l="mode"></select>')+
+    row(T+' Alarm nach (s)','<select data-l="sec"></select>')+
+    row(T+' Schwelle','<select data-l="thr"></select>')+
+    row(T+' Telemetrie ID','<select data-l="tid"></select>')+
+    row(T+' Status','<span data-l="st">-</span>')+
     row('Alarm testen','<button type="button" class="'+B+'" data-l="test">10 s</button>')+
-    '<div style="font-size:12px;opacity:.75;margin-top:4px">Wasserfühler (z. B. Grove Water Sensor) mit dem Signal an RX und GND an GND, +5V des Ports nie anschließen. '+
-    'Ohne VCC: Fühler-VCC frei, der ESP misst mit seinem internen Pull-up. TX als VCC: Fühler-VCC an TX, deutlich empfindlicher. '+
+    (o.short?'':'<div style="font-size:12px;opacity:.75;margin-top:4px">Wasserfühler (z. B. Grove Water Sensor) mit dem Signal an RX und GND an GND, +5V des Ports nie anschließen. '+
+    'Ohne VCC: Fühler-VCC frei, der ESP misst mit seinem internen Pull-up. TX als VCC: Fühler-VCC an TX, deutlich empfindlicher. Modul S8050 (rotes Modul S/+/−): S an RX, + an TX, − an GND, nass ab 0,1 V, die Schwelle gilt dann nicht. '+
     'Schwelle: nass, wenn die Spannung darunter liegt (nur an Pins mit ADC, sonst und bei „Digital“ entscheidet der Logikpegel). '+
-    'Telemetrie als Temperatur-Sensor: Wert 1 = Alarm (0/100), Wert 2 = gerade nass (0/100). Wirkt sofort, die Rolle nach einem Neustart.</div>';
+    'Telemetrie als Temperatur-Sensor: Wert 1 = Alarm (0/100), Wert 2 = gerade nass (0/100). Zwei Fühler oder mehrere Module brauchen verschiedene Telemetrie-IDs. Wirkt sofort, die Rolle nach einem Neustart.</div>');
   function q(n){return el.querySelector('[data-l="'+n+'"]');}
   rcFillSelect(q('mode'),RC_LEAK_MODES,0);rcFillSelect(q('thr'),RC_LEAK_THR,4);
   var s='';for(var i=1;i<=30;i++)s+='<option value="'+i+'">'+i+'</option>';q('sec').innerHTML=s;q('sec').value='3';
-  s='';for(i=0;i<=31;i++)s+='<option value="'+i+'">'+i+'</option>';q('tid').innerHTML=s;q('tid').value='5';
-  ['mode','sec','thr','tid'].forEach(function(n){q(n).onchange=function(){if(o.post)o.post(rcLeakCollect(el));};});
-  q('test').onclick=function(){if(o.post)o.post({leak_test:1});};
+  s='';for(i=0;i<=31;i++)s+='<option value="'+i+'">'+i+'</option>';q('tid').innerHTML=s;q('tid').value=o.pre==='leak_'?'5':'6';
+  ['mode','sec','thr','tid'].forEach(function(n){q(n).onchange=function(){rcLeakThrShow(el);if(o.post)o.post(rcLeakCollect(el));};});
+  rcLeakThrShow(el);
+  q('test').onclick=function(){var d={};d[o.pre+'test']=1;if(o.post)o.post(d);};
 }
+function rcLeakThrShow(el){var t=el.querySelector('[data-l="thr"]'),m=el.querySelector('[data-l="mode"]');if(t&&m)t.parentNode.style.display=m.value==='2'?'none':'';}
 function rcLeakFill(el,d){
-  if(!el||!d||d.leak_mode===undefined)return;
+  var p=el&&el._leak?el._leak.pre:'leak_';
+  if(!el||!d||d[p+'mode']===undefined)return;
   function q(n){return el.querySelector('[data-l="'+n+'"]');}
-  q('mode').value=String(d.leak_mode);q('sec').value=String(d.leak_sec);q('tid').value=String(d.leak_tid);
-  if(d.leak_thr!==undefined)q('thr').value=String(d.leak_thr);
+  q('mode').value=String(d[p+'mode']);q('sec').value=String(d[p+'sec']);q('tid').value=String(d[p+'tid']);
+  if(d[p+'thr']!==undefined)q('thr').value=String(d[p+'thr']);
+  rcLeakThrShow(el);
 }
 function rcLeakCollect(el){
+  var p=el._leak?el._leak.pre:'leak_',r={};
   function v(n){return parseInt(el.querySelector('[data-l="'+n+'"]').value,10);}
-  return {leak_mode:v('mode'),leak_sec:v('sec'),leak_tid:v('tid'),leak_thr:v('thr')};
+  ['mode','sec','tid','thr'].forEach(function(n){r[p+n]=v(n);});
+  return r;
 }
-// leak = Objekt "leak" aus dem Status (fehlt = Sensor laeuft nicht)
+// leak = Objekt "leak" bzw. "leak2" aus dem Status (fehlt = Fuehler laeuft nicht)
 function rcLeakState(el,leak){
   if(!el)return;var s=el.querySelector('[data-l="st"]');if(!s)return;
   s.textContent=leak?(leak.state+(leak.mv>=0?' ('+leak.mv+' mV)':'')):'aus - Neustart nötig';

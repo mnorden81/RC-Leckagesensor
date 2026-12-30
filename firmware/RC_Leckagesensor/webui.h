@@ -105,7 +105,7 @@ $('saveSet').onclick=function(){var t=+$('ftyp').value,d={sensorType:t};if(t===+
   moduleAddr:+$('madr').value,teleId:+$('tid').value,ledRgb:$('rgb').value==='1'})).then(function(r){msg('smsg',r,'Gespeichert, gilt sofort.');loadCfg();});};
 $('saveSys').onclick=function(){var d={ssid:$('ssid').value,ip:$('ip').value,devName:$('dnam').value,wifiAuto:$('wauto').value==='1',wifiTimeout:+$('wtmo').value,wifiAlways:$('walw').value==='1'};
   if($('pass').value)d.pass=$('pass').value;post('/api/config',d).then(function(r){msg('ymsg',r,'Gespeichert. WLAN-Name, Passwort und IP gelten nach dem Neustart.');});};
-$('rst').onclick=function(){post('/api/restart').then(function(){$('ymsg').textContent='Startet neu …';});};
+$('rst').onclick=function(){rcRestart('ymsg');};   // v0.18: wartet, bis das Modul wieder antwortet
 $('test').onclick=function(){post('/api/test',{on:true}).then(function(r){msg('tmsg',r,'Test-Alarm für 10 s: LED, Alarmausgang und Telemetrie.');});};
 $('exp').onclick=function(){fetch('/api/config').then(function(r){return r.json();}).then(function(d){var a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='leckagesensor.json';a.click();});};
