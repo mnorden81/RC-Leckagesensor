@@ -90,7 +90,7 @@ static void defaults() {
     strcpy(rc.ip, "192.168.1.1");
     strcpy(rc.devName, "Leckagesensor");
     rc.moduleAddr  = 12;
-    rc.wifiAuto    = true;
+    rc.wifiAuto    = false;   // v0.18: Auto-WLAN ab Werk aus (alle Module gleich)
     rc.wifiTimeout = 60;
     rc.wifiAlways  = true;
 }
