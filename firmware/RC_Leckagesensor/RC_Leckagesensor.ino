@@ -25,10 +25,11 @@
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/web_common.h"
 #include "src/RC_Common/factory_reset.h"   // v0.11: Werkseinstellung
+#include "src/RC_Common/rc_restart.h"      // v0.18: einheitlicher Neustart
 #include "src/RC_Common/wifi_ap.h"   // RC_Common 1.10.2: DHCP ohne Router, Seite mit Zeitlimit
 
 // Version als Zahl (10 = v0.10), geht auch als CRSF "Parameter Version" raus
-static constexpr int Version = 17;
+static constexpr int Version = 18;
 
 // ── Messung ─────────────────────────────────────────────────────────
 static constexpr unsigned long MESS_INTERVALL_MS = 1000;
@@ -76,7 +77,6 @@ static WebServer   webServer(80);
 static StatusLed   statusLed;
 static WifiFailsafe wifiFs;
 static bool        g_apActive = false;
-static bool        g_restart  = false;
 
 static bool testActive() { return g_testUntil && (long)(g_testUntil - millis()) > 0; }
 static bool alarmShown() { return g_alarm || testActive(); }
@@ -269,8 +269,17 @@ static const char* const FACTORY_NS[] = {"leck"};
 static const RcFactoryConfig FACTORY_CFG = {FACTORY_NS, 1, nullptr, 0, "RC-Leckagesensor", false, nullptr};
 
 // ── Lua-Menue ───────────────────────────────────────────────────────
+// v0.18: einheitlicher Neustart (RC_Common 1.15.0 rc_restart.h): speichern,
+// 500 ms nach der Antwort neu starten; war der WLAN-AP an, ist er danach
+// sofort wieder an
+static bool restartApActive() { return g_apActive; }
+static const RcRestartConfig RESTART_CFG = {nvsSave, nullptr, restartApActive};
+static uint8_t luaGetRestart(uint8_t)            { return rcRestartPending() ? 1 : 0; }
+static void    luaSetRestart(uint8_t, uint8_t v) { if (v) rcRestartRequest(); }
+
 static constexpr uint8_t FACTORY_FI = 18;   // v0.11: Ordner "Werkseinstellung" (18-21)
-static constexpr uint8_t LUA_COUNT = 21;
+static constexpr uint8_t RESTART_FI = 22;   // v0.18: Neustart (Hauptmenue)
+static constexpr uint8_t LUA_COUNT = 22;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, LUA_COUNT + 1);
 
@@ -341,7 +350,9 @@ static void buildLuaMenu() {
     m.select(16, 13, "Dauerhaft an", "Aus;Ein", lgWAlw, lsWAlw);
     m.select(17, 0, "Fuehlertyp", "Eigenbau 100k;Grove 1M;Modul S8050;Ohne VCC (int. Pull-up)", lgType, lsType);
     factoryLuaAdd(m, FACTORY_FI);   // v0.11: Werkseinstellung, gleich wie in den Modulen
-    static_assert(FACTORY_FI + 3 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
+    // v0.18: Neustart (wie in allen Modulen), wirkt 500 ms nach der Antwort
+    m.select(RESTART_FI, 0, "Neustart", "Nein;Jetzt", luaGetRestart, luaSetRestart);
+    static_assert(FACTORY_FI + 4 == RESTART_FI && RESTART_FI == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 static void crsfLoop() {
@@ -482,11 +493,11 @@ static void webBegin() {
     webServer.on("/api/config",  HTTP_GET,  handleConfig);
     webServer.on("/api/config",  HTTP_POST, handleConfig);
     webServer.on("/api/test",    HTTP_POST, handleTest);
-    webServer.on("/api/restart", HTTP_POST, [] { sendOk(); g_restart = true; });
+    webServer.on("/api/restart", HTTP_POST, [] { sendOk(); rcRestartRequest(); });   // v0.18: RC_Common rc_restart.h
     webCommonRegister(webServer, nvsSave);   // /api/otaupdate, /rc_common.js
     rcFactoryRegister(webServer);            // v0.11: /api/factory, Werkseinstellung + Rueckholen
     webServer.begin();
-    if (rc.wifiAlways) apOn();
+    if (rc.wifiAlways || rcRestartKeepAp()) apOn();   // v0.18: nach gewolltem Neustart mit WLAN an wieder an
 }
 
 // ── Setup / Loop ────────────────────────────────────────────────────
@@ -494,6 +505,7 @@ void setup() {
     Serial.begin(115200);
     nvsLoad();
     rcFactoryBegin(FACTORY_CFG);   // v0.11
+    rcRestartBegin(RESTART_CFG);   // v0.18: liest den WLAN-Merker vom letzten Neustart
 
     for (int i = 0; i < 2; i++) {
         pinMode(SENS_TAKT[i], OUTPUT);
@@ -525,5 +537,5 @@ void loop() {
     updateLed();
     if (wifiFs.check(millis(), rc.wifiAlways, rc.wifiAuto, rc.wifiTimeout, g_busOk, g_apActive)) apOn();
     if (g_apActive) webServer.handleClient();
-    if (g_restart) { delay(300); ESP.restart(); }
+    rcRestartLoop();   // v0.18: Neustart aus Web/Lua, 500 ms nach der Antwort
 }

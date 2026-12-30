@@ -11,6 +11,7 @@
 #include <vector>
 #include <string.h>
 #include "funk_bundle.h"
+#include "funk_link.h"   // 1.12.2: FunkConfig, Phrase je Betriebsart
 
 void setUp() {}
 void tearDown() {}
@@ -92,6 +93,44 @@ static void test_elrs_state() {
     TEST_ASSERT_EQUAL(3000, s.lastMs);
 }
 
+// 1.12.0: Paketkopf Version 1 (Kennung) und 2 (Bindephrase-UID)
+static void test_hdr_v2() {
+    const uint8_t uidA[6] = {1, 2, 3, 4, 5, 6}, uidB[6] = {1, 2, 3, 4, 5, 7};
+    uint8_t p[32];
+    TEST_ASSERT_EQUAL_UINT8(FUNK_HDR_V1, funkWriteHdr(p, nullptr, 7, 4, 0x1234));
+    TEST_ASSERT_EQUAL_UINT8(1, p[2]); TEST_ASSERT_EQUAL_UINT8(7, p[3]); TEST_ASSERT_EQUAL_UINT8(4, p[4]);
+    TEST_ASSERT_EQUAL_UINT8(0x34, p[5]); TEST_ASSERT_EQUAL_UINT8(0x12, p[6]);
+    TEST_ASSERT_EQUAL_UINT8(FUNK_HDR_V1, funkCheckHdr(p, 10, 7, nullptr));
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 10, 8, nullptr));     // andere Kennung
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 20, 7, uidA));        // wir mit Phrase, Paket ohne
+    TEST_ASSERT_EQUAL_UINT8(FUNK_HDR_V2, funkWriteHdr(p, uidA, 7, 2, 0));
+    TEST_ASSERT_EQUAL_UINT8(2, p[2]);
+    TEST_ASSERT_EQUAL_UINT8(FUNK_HDR_V2, funkCheckHdr(p, 20, 99, uidA));   // Kennung egal
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 20, 7, uidB));        // andere Phrase
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 20, 7, nullptr));     // wir ohne Phrase, Paket mit
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 12, 7, uidA));        // zu kurz
+    p[0] = 'X';
+    TEST_ASSERT_EQUAL_UINT8(0, funkCheckHdr(p, 20, 7, uidA));
+}
+
+// 1.12.2: WM-Phrase und eigene Phrase sind getrennt
+static void test_phrase_slots() {
+    FunkConfig c;
+    const uint8_t a[6] = {0xe3, 0xc1, 0xbe, 0x7e, 0xa3, 0x5c};
+    funkSetPhraseUid(c, true, a);
+    TEST_ASSERT_TRUE(funkPhraseSet(c, true));
+    TEST_ASSERT_FALSE(funkPhraseSet(c, false));
+    TEST_ASSERT_FALSE(c.ownUidSet);
+    const uint8_t b[6] = {1, 2, 3, 4, 5, 6};
+    funkSetPhraseUid(c, false, b);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(a, c.uid, 6);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(b, c.ownUid, 6);
+    funkSetPhraseUid(c, false, nullptr);   // eigene loeschen, WM bleibt
+    TEST_ASSERT_FALSE(c.ownUidSet);
+    TEST_ASSERT_TRUE(c.uidSet);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(a, c.uid, 6);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_bundle_add_and_split);
@@ -99,6 +138,8 @@ int main() {
     RUN_TEST(test_bundle_full);
     RUN_TEST(test_bundle_broken);
     RUN_TEST(test_elrs_state);
+    RUN_TEST(test_hdr_v2);
+    RUN_TEST(test_phrase_slots);
     return UNITY_END();
 }
 
